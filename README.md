@@ -28,8 +28,7 @@ On the TV, with only the remote:
 
 1. Install **[Downloader](https://play.google.com/store/apps/details?id=com.esaba.downloader)** from the Google Play
    Store (on the website you can choose your TV and install it from your phone or computer).
-2. Open it and type this address:
-   `github.com/tinteractive/MyTV-Live/releases/latest/download/MyTV-Live.apk`
+2. Open it and type the code **8866212**.
 3. Allow Downloader to install apps when the TV asks, then **Install** and **Open**.
 
 The welcome screen does the rest. With a computer, help when something goes wrong, and how to remove MyTV Live again:

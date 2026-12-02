@@ -14,8 +14,7 @@ You need only the TV and its remote.
 1. Open the **Google Play Store** on the TV, search for **Downloader** (by AFTVnews) and install it. Or install it from
    [its page on the Play Store website](https://play.google.com/store/apps/details?id=com.esaba.downloader), where you
    can choose your TV.
-2. Open **Downloader**, choose the address field and type
-   `github.com/tinteractive/MyTV-Live/releases/latest/download/MyTV-Live.apk`, then **Go**.
+2. Open **Downloader**, choose the address field and type the code **8866212**, then **Go**.
 3. The TV asks whether Downloader may install apps: choose **Settings**, switch **Downloader** on, and press **Back**.
 4. Choose **Install**, then **Open**.
 
@@ -47,7 +46,8 @@ The TV asks **"Allow USB debugging?"**: choose **OK**. Afterwards you can switch
 ## Updates
 
 Settings → System → **Updates** checks for a new version, or switch on **Check every week**. MyTV Live shows what is
-new, in your language, and installs it when you choose **Install**; Android asks you to confirm.
+new, in your language, and installs it when you choose **Install**; Android asks you to confirm. Downloader works too:
+the code always gives the newest version.
 
 On a TV with network debugging on, Settings → System also shows **Install new versions**. Switch it on, choose
 **Always allow** when the TV asks once, and from then on Install is the only press: MyTV Live installs the update
@@ -60,7 +60,7 @@ Settings → Apps → **MyTV Live** → **Uninstall**. Your subscription details
 ## If something goes wrong
 
 - **"App not installed":** the TV is usually short of space. Remove apps you don't use. Downloader keeps every file it
-  downloaded: in Downloader, open **Files** and delete old MyTV-Live files, then try again.
+  downloaded: in Downloader, open **Files** and delete old MyTV-Live files, then type the code again.
 - **"App blocked to protect your device":** choose **More details → Install anyway**.
 - **"Could not load the channels":** check the server address, the user name and the password with your provider, and
   that the TV has internet. Many providers allow only one or two devices at a time.
