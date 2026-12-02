@@ -243,7 +243,7 @@
     <string name="upd_offline">No connection to the update server</string>
     <string name="upd_corrupt">The download was damaged; try again</string>
     <string name="upd_foreign">This file is not from MyTV Live</string>
-    <string name="upd_permission">Allow installing, then press OK again</string>
+    <string name="upd_permission">Allow MyTV Live to install, then press Back</string>
     <string name="upd_silent">Install new versions</string>
     <string name="upd_silent_sub">New versions are installed at once</string>
     <string name="upd_silent_asking">Choose \"Always allow\" on the TV</string>

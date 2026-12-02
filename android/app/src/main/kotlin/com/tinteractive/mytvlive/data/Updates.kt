@@ -109,6 +109,7 @@ object Updates {
         val p = prefs(c)
         if (p.contains("pending") && p.getString("pending", "") != BuildConfig.VERSION_NAME) p.edit().remove("pending").remove("reopenAt").apply()
         publish(c)
+        continueInstall(c)
         weeklyCheck(c)
     }
 
@@ -136,6 +137,23 @@ object Updates {
     fun onResume(c: Context) {
         val app = c.applicationContext
         if (ui.problem == UpdateUi.Problem.NEEDS_PERMISSION && app.packageManager.canRequestPackageInstalls()) publish(app, problem = UpdateUi.Problem.NONE)
+        continueInstall(app)
+    }
+
+    /**
+     * The viewer chose Install, was sent to Android's "install unknown apps" and allowed it: the install goes on by
+     * itself, without choosing Install again. Android stops the app when that permission changes, so the wish is
+     * kept on disk, for a few minutes.
+     */
+    private fun continueInstall(c: Context) {
+        val app = c.applicationContext
+        val p = prefs(app)
+        val at = p.getLong("installWantedAt", 0L)
+        if (at == 0L) return
+        val fresh = System.currentTimeMillis() - at in 0..INSTALL_WANTED_MS
+        if (fresh && !app.packageManager.canRequestPackageInstalls()) return      // not answered yet
+        p.edit().remove("installWantedAt").apply()
+        if (fresh && ui.available && ui.phase == UpdateUi.Phase.IDLE) install(app)
     }
 
     fun setAuto(c: Context, on: Boolean) {
@@ -308,6 +326,7 @@ object Updates {
     /** Android's installer needs "install unknown apps" for this app; without it its settings open and the try ends. */
     private fun askInstallPermission(app: Context): Boolean {
         if (app.packageManager.canRequestPackageInstalls()) return true
+        prefs(app).edit().putLong("installWantedAt", System.currentTimeMillis()).commit()
         done(app, UpdateUi.Problem.NEEDS_PERMISSION)
         runCatching {
             app.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -493,6 +512,7 @@ object Updates {
     }
 
     private const val REOPEN_WITHIN_MS = 10 * 60_000L
+    private const val INSTALL_WANTED_MS = 10 * 60_000L
     private const val ADB_INSTALL_MS = 120_000L
     private const val ADB_POLL_MS = 1_000L
     private const val LOG_CHARS = 200

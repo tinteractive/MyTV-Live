@@ -243,7 +243,7 @@
     <string name="upd_offline">Geen verbinding met de updateserver</string>
     <string name="upd_corrupt">De download was beschadigd; probeer opnieuw</string>
     <string name="upd_foreign">Dit bestand komt niet van MyTV Live</string>
-    <string name="upd_permission">Sta installeren toe en druk weer op OK</string>
+    <string name="upd_permission">Sta MyTV Live toe te installeren en druk op Terug</string>
     <string name="upd_silent">Installeren nieuwe versies</string>
     <string name="upd_silent_sub">Nieuwe versies worden direct geïnstalleerd</string>
     <string name="upd_silent_asking">Kies \"Altijd toestaan\" op de tv</string>

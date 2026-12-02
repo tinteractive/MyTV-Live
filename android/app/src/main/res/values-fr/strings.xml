@@ -243,7 +243,7 @@
     <string name="upd_offline">Pas de connexion au serveur</string>
     <string name="upd_corrupt">Téléchargement abîmé ; réessaie</string>
     <string name="upd_foreign">Ce fichier ne vient pas de MyTV Live</string>
-    <string name="upd_permission">Autorise l’installation, puis OK</string>
+    <string name="upd_permission">Autorise MyTV Live à installer, puis Retour</string>
     <string name="upd_silent">Installer les nouvelles versions</string>
     <string name="upd_silent_sub">Les nouvelles versions s’installent directement</string>
     <string name="upd_silent_asking">Choisis « Toujours autoriser »</string>

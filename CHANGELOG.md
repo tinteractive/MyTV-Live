@@ -3,6 +3,11 @@
 All notable changes to MyTV Live are listed here, newest first. Versions are `<year>.<month>.<build>`.
 The notes the app itself shows (in four languages) are in [tools/releases.json](tools/releases.json).
 
+## Unreleased
+
+- **Updates:** after you allow MyTV Live to install apps, the update goes on by itself; you no longer have to choose
+  Install a second time.
+
 ## 2026.12.1
 
 The first public version.

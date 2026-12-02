@@ -315,7 +315,7 @@ S = {
 'upd_offline': ['No connection to the update server', 'Geen verbinding met de updateserver', 'Keine Verbindung zum Update-Server', 'Pas de connexion au serveur'],
 'upd_corrupt': ['The download was damaged; try again', 'De download was beschadigd; probeer opnieuw', 'Download beschädigt; bitte erneut', 'Téléchargement abîmé ; réessaie'],
 'upd_foreign': ['This file is not from MyTV Live', 'Dit bestand komt niet van MyTV Live', 'Diese Datei ist nicht von MyTV Live', 'Ce fichier ne vient pas de MyTV Live'],
-'upd_permission': ['Allow installing, then press OK again', 'Sta installeren toe en druk weer op OK', 'Installieren erlauben, dann erneut OK', 'Autorise l’installation, puis OK'],
+'upd_permission': ['Allow MyTV Live to install, then press Back', 'Sta MyTV Live toe te installeren en druk op Terug', 'MyTV Live das Installieren erlauben, dann Zurück', 'Autorise MyTV Live à installer, puis Retour'],
 'upd_silent': ['Install new versions', 'Installeren nieuwe versies', 'Neue Versionen installieren', 'Installer les nouvelles versions'],
 'upd_silent_sub': ['New versions are installed at once', 'Nieuwe versies worden direct geïnstalleerd', 'Neue Versionen werden sofort installiert', 'Les nouvelles versions s’installent directement'],
 'upd_silent_asking': ['Choose "Always allow" on the TV', 'Kies "Altijd toestaan" op de tv', 'Wähle „Immer zulassen“ am TV', 'Choisis « Toujours autoriser »'],
