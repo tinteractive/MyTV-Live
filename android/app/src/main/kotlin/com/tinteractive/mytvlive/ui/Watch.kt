@@ -1,0 +1,702 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.tinteractive.mytvlive.ui
+
+import android.view.SurfaceView
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.tinteractive.mytvlive.data.Logos
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.tinteractive.mytvlive.AppState
+import com.tinteractive.mytvlive.R
+import com.tinteractive.mytvlive.WatchState
+import com.tinteractive.mytvlive.WatchState.Overlay
+import com.tinteractive.mytvlive.data.Lineup
+import com.tinteractive.mytvlive.player.TvPlayer
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
+
+/**
+ * Watching: the picture full screen; the info bar after each zap; the channel list (OK) on the left over the picture.
+ * Keys while watching: Up/Down and CH+/− zap through the group, Left goes back to the previous channel, OK opens the
+ * channel list, Back the TV guide (the picture continues in a window there), digits type a channel number.
+ */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
+    val root = remember { FocusRequester() }
+    // [0] OK pressed on the picture, [1] the press became a hold (programme info instead of the channel list).
+    val okDown = remember { booleanArrayOf(false, false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val hold = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides PLAIN_SCROLL) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black)
+            .focusRequester(root)
+            // Back is handled here, before the focused item sees it: inside a list Compose would use it to leave the list.
+            .onPreviewKeyEvent { e ->
+                if (e.key != Key.Back) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyUp) w.back()
+                true
+            }
+            .onKeyEvent { e ->
+                // Programme information closes with any key; OK only closes it, other keys also do their own thing.
+                if (w.overlay == Overlay.INFO && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
+                    w.overlay = Overlay.NONE
+                    if (isOk(e.key)) return@onKeyEvent true
+                }
+                if (w.overlay != Overlay.NONE || w.liveAsk) return@onKeyEvent false
+                // From the archive: OK pauses, Left/Right skip 30 s (held: on and on); the rest as when live.
+                if (w.archive != null) archiveKey(w, e)?.let { return@onKeyEvent it }
+                if (isOk(e.key)) okKey(w, e, okDown) { hold[0]?.cancel(); hold[0] = scope.launch { delay(HOLD_MS); if (okDown[0] && !okDown[1]) { okDown[1] = true; w.overlay = Overlay.INFO } } }
+                else watchKey(w, e)
+            }
+            .focusable(),
+    ) {
+        // The picture whole (black bars where its shape differs from the screen's) or filling the screen (edges cut off);
+        // in the guide a window top right, filled (the same view, so the stream is not interrupted; the guide's
+        // background covers what falls outside the window).
+        val inGuide = w.overlay == Overlay.GUIDE
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            (if (inGuide) Modifier.align(Alignment.TopEnd).padding(top = GUIDE_TOP, end = GUIDE_SIDE).size(GUIDE_VIDEO_W, GUIDE_VIDEO_H) else Modifier.fillMaxSize())
+                .clipToBounds(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val a = w.videoAspect
+            val whole = w.picture != WatchState.Picture.FILL || inGuide
+            val widthLimited = whole == (a > maxWidth / maxHeight)
+            val base = if (widthLimited) androidx.compose.ui.unit.DpSize(maxWidth, maxWidth / a) else androidx.compose.ui.unit.DpSize(maxHeight * a, maxHeight)
+            // Zoomed: the whole picture a third larger (black bars inside the broadcast, such as a wide film, go).
+            val zoom = if (w.picture == WatchState.Picture.ZOOM && !inGuide) ZOOM else 1f
+            val size = androidx.compose.ui.unit.DpSize(base.width * zoom, base.height * zoom)
+            AndroidView(
+                factory = { ctx -> SurfaceView(ctx).also { player.exo.setVideoSurfaceView(it) } },
+                modifier = Modifier.requiredSize(size),
+                onRelease = { player.exo.clearVideoSurface() },
+            )
+        }
+        // Not under a menu: they would show through its glass.
+        if (w.overlay == Overlay.NONE) Subtitles(w)
+        if (!inGuide && w.overlay != Overlay.ORGANISE) Status(w)
+        if (w.typed.isNotEmpty()) {
+            Glass(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 48.dp), radius = 18.dp) {
+                BasicText(w.typed, Modifier.padding(horizontal = 26.dp, vertical = 10.dp), style = T.ui(40, FontWeight.Bold))
+            }
+        }
+        InfoBar(w)
+        ArchiveBar(w)
+        if (w.liveAsk) LiveAsk(w)
+        UpdatedNote()
+        when (w.overlay) {
+            Overlay.LIST -> ChannelList(w)
+            Overlay.SCHEDULE -> ScheduleList(w)
+            Overlay.OPTIONS -> OptionsPanel(w)
+            Overlay.INFO -> ProgrammeInfo(w)
+            Overlay.SETTINGS -> SettingsPanel(w, app)
+            Overlay.GUIDE -> GuideScreen(w)
+            Overlay.ORGANISE -> OrganiseScreen(w, app)
+            Overlay.SEARCH -> SearchPanel(w)
+            Overlay.NONE -> Unit
+        }
+    }
+    }
+    LaunchedEffect(w.overlay, w.liveAsk) { if (w.overlay == Overlay.NONE && !w.liveAsk) runCatching { root.requestFocus() } }
+}
+
+/**
+ * Lists scroll only as far as needed to show the row in focus. (On a TV Compose otherwise keeps that row at 30 % of
+ * the list's height, which leaves the top row cut in half.)
+ */
+private val PLAIN_SCROLL = object : androidx.compose.foundation.gestures.BringIntoViewSpec {}
+
+/** A key on the picture; true when it was used. Zapping acts on the press (held keys do not race through channels). */
+private fun isOk(k: Key) = k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter
+
+/** Keys while watching from the archive; null = not an archive key (handled as when live). */
+private fun archiveKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent): Boolean? {
+    val down = e.type == KeyEventType.KeyDown
+    val pause = isOk(e.key) || e.key == Key.MediaPlayPause || e.key == Key.MediaPlay || e.key == Key.MediaPause
+    val skip = when (e.key) {
+        Key.DirectionLeft, Key.MediaRewind -> -w.skipMs
+        Key.DirectionRight, Key.MediaFastForward -> w.skipMs
+        else -> 0L
+    }
+    val zap = e.key == Key.DirectionUp || e.key == Key.DirectionDown || e.key == Key.ChannelUp || e.key == Key.ChannelDown
+    if (zap) {
+        if (down && e.nativeKeyEvent.repeatCount == 0) w.askLive()
+        return true
+    }
+    if (!pause && skip == 0L) return null
+    if (down) {
+        // Held Left/Right repeat the skip; a held OK pauses only once.
+        if (skip != 0L) w.seek(skip) else if (e.nativeKeyEvent.repeatCount == 0) w.togglePause()
+    }
+    return true
+}
+
+
+private const val HOLD_MS = 600L
+private const val CONNECT_QUIET_MS = 2_500L
+private const val ZOOM = 4f / 3f
+
+/**
+ * OK on the picture: released = the info card, or away with it (on release, so the press is not also a choice); held
+ * (timed by [startHold], or marked by the remote) = programme information.
+ */
+private fun okKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent, okDown: BooleanArray, startHold: () -> Unit): Boolean {
+    val n = e.nativeKeyEvent
+    if (e.type == KeyEventType.KeyDown) {
+        if (n.repeatCount == 0) {
+            okDown[0] = true
+            okDown[1] = false
+            startHold()
+        } else if (n.isLongPress && okDown[0] && !okDown[1]) {
+            okDown[1] = true
+            w.overlay = Overlay.INFO
+        }
+    } else if (e.type == KeyEventType.KeyUp) {
+        if (okDown[0] && !okDown[1]) w.toggleInfo()
+        okDown[0] = false
+    }
+    return true
+}
+
+private fun watchKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent): Boolean {
+    val first = e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0
+    val zap = when (e.key) {
+        Key.DirectionUp, Key.ChannelDown -> -1
+        Key.DirectionDown, Key.ChannelUp -> 1
+        else -> 0
+    }
+    val digit = digitOf(e.key)
+    when {
+        zap != 0 -> if (first) w.zap(zap)
+        e.key == Key.DirectionLeft -> if (first) w.overlay = Overlay.LIST
+        digit != null -> if (first) w.digit(digit)
+        e.key == Key.DirectionRight -> if (first) w.openOptions()
+        e.key == Key.Info -> if (first) w.overlay = Overlay.INFO
+        else -> return false
+    }
+    return true
+}
+
+private fun digitOf(k: Key): Int? = when (k) {
+    Key.Zero, Key.NumPad0 -> 0
+    Key.One, Key.NumPad1 -> 1
+    Key.Two, Key.NumPad2 -> 2
+    Key.Three, Key.NumPad3 -> 3
+    Key.Four, Key.NumPad4 -> 4
+    Key.Five, Key.NumPad5 -> 5
+    Key.Six, Key.NumPad6 -> 6
+    Key.Seven, Key.NumPad7 -> 7
+    Key.Eight, Key.NumPad8 -> 8
+    Key.Nine, Key.NumPad9 -> 9
+    else -> null
+}
+
+/** Top right, only when there is something to say: connecting, reconnecting (the last picture stays), not playing. */
+@Composable
+private fun Status(w: WatchState) {
+    // Connecting is normal after a zap (the info card shows then): only said when it takes long.
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(w.playerState, w.current) {
+        late = false
+        delay(CONNECT_QUIET_MS)
+        late = true
+    }
+    if (w.playerState == TvPlayer.State.CONNECTING && !late) return
+    val text = when (w.playerState) {
+        TvPlayer.State.PLAYING -> return
+        TvPlayer.State.CONNECTING -> if (w.loading) R.string.channels_loading else R.string.status_connecting
+        TvPlayer.State.RECONNECTING -> R.string.status_reconnecting
+        TvPlayer.State.FAILED -> R.string.status_failed
+    }
+    Box(Modifier.fillMaxSize().padding(top = 58.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
+        Glass(radius = 19.dp) {
+            Row(Modifier.padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (w.playerState != TvPlayer.State.FAILED) Spinner()
+                BasicText(stringResource(text), Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Spinner() {
+    val t = rememberInfiniteTransition(label = "spin")
+    val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(SPIN_MS, easing = LinearEasing)), label = "a")
+    androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+        drawArc(Color.White.copy(alpha = 0.25f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        drawArc(Color.White, angle, 90f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+    }
+}
+
+private const val SPIN_MS = 1000
+
+/** After each zap, for a few seconds: number, logo and name; now and next; badges; and the keys. */
+@Composable
+private fun InfoBar(w: WatchState) {
+    val e = w.current ?: return
+    if (!w.infoShown || w.overlay != Overlay.NONE) return
+    val (now, next) = w.nowAndNext(e)
+    Box(Modifier.fillMaxSize().padding(start = SAFE_X, end = SAFE_X, bottom = 31.dp), contentAlignment = Alignment.BottomCenter) {
+        Glass(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(start = 23.dp, end = 23.dp, top = 18.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.widthIn(min = 250.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText("${w.numberOf(e)}", style = T.ui(25, FontWeight.Bold))
+                        Spacer(Modifier.width(12.dp))
+                        ChannelTile(w.logos, e, 72.dp)
+                        Spacer(Modifier.width(12.dp))
+                        BasicText(e.name, Modifier.widthIn(max = 300.dp), style = T.ui(18, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.width(17.dp))
+                    Row(Modifier.weight(1f).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.15f)))
+                        Spacer(Modifier.width(19.dp))
+                        if (now == null && next == null) {
+                            BasicText(groupLabel(w, w.group), Modifier.align(Alignment.CenterVertically), style = T.ui(13, color = T.dim), maxLines = 1)
+                        }
+                        now?.let { p ->
+                            Column(Modifier.weight(1f)) {
+                                BasicText(caps(stringResource(R.string.now_label)) + " · " + clock(p.start) + "–" + clock(p.stop), style = T.ui(11, color = T.faint), maxLines = 1)
+                                BasicText(p.title, Modifier.padding(top = 2.dp), style = T.ui(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Progress(p, w.clock, Modifier.padding(top = 8.dp).fillMaxWidth(), thin = true)
+                            }
+                        }
+                        if (now != null && next != null) Spacer(Modifier.width(23.dp))
+                        next?.let { p ->
+                            Column(Modifier.weight(1f)) {
+                                BasicText(caps(stringResource(R.string.next_label)) + " · " + clock(p.start), style = T.ui(11, color = T.faint), maxLines = 1)
+                                BasicText(p.title, Modifier.padding(top = 2.dp), style = T.ui(16, FontWeight.Bold, T.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                BasicText(untilText(p.start - w.clock), Modifier.padding(top = 2.dp), style = T.ui(11, color = T.faint), maxLines = 1)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(17.dp))
+                    // The time, and the picture quality playing (catch-up shows where it is used: the ↺ in the lists).
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        BasicText(clock(w.clock), style = T.ui(16, FontWeight.Medium), maxLines = 1)
+                        Badge(Lineup.quality(e.first).label(), Color.White)
+                    }
+                }
+                if (w.showKeyHints) KeyHints(
+                    listOfNotNull(
+                        "◀" to stringResource(R.string.hint_channels),
+                        "▶" to stringResource(R.string.hint_options),
+                        stringResource(R.string.key_back) to stringResource(R.string.opt_guide),
+                        stringResource(R.string.hint_ok_long) to stringResource(R.string.hint_info),
+                    ),
+                )
+            }
+        }
+    }
+}
+
+
+/** "20:00" in the TV's way of writing times. */
+internal fun clock(t: Long): String = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(t))
+
+/** How far a programme is along at [now]: a slim bar. */
+@Composable
+internal fun Progress(p: com.tinteractive.mytvlive.data.Programme, now: Long, modifier: Modifier, focused: Boolean = false, thin: Boolean = false) {
+    val f = if (p.stop > p.start) ((now - p.start).toFloat() / (p.stop - p.start)).coerceIn(0f, 1f) else 0f
+    Box(modifier.height(if (thin) 3.dp else 4.dp).clip(RoundedCornerShape(2.dp)).background(if (focused) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.22f))) {
+        Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(if (focused) INK_ON_WHITE else Color.White))
+    }
+}
+
+/** Small-caps labels in the screen's own language. */
+@Composable
+private fun caps(s: String) = s.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
+
+private fun Lineup.Quality.label() = when (this) {
+    Lineup.Quality.UHD -> "4K"
+    Lineup.Quality.FHD -> "FHD"
+    Lineup.Quality.HD -> "HD"
+    Lineup.Quality.RAW -> "RAW"
+    Lineup.Quality.SD -> "SD"
+}
+
+@Composable
+private fun Badge(text: String, color: Color) {
+    Box(Modifier.clip(RoundedCornerShape(5.dp)).background(color.copy(alpha = if (color == Color.White) 0.13f else 0.16f)).padding(horizontal = 6.dp, vertical = 2.dp)) {
+        BasicText(caps(text), style = T.ui(9, FontWeight.Bold, color).copy(letterSpacing = 0.4.sp), maxLines = 1)
+    }
+}
+
+/**
+ * The channel's logo on MyTV's dark tile (fetched once, kept on the TV); its initials until it is there, or when
+ * the provider has none.
+ */
+@Composable
+internal fun ChannelTile(logos: Logos, e: Lineup.Entry, size: androidx.compose.ui.unit.Dp, focused: Boolean = false) {
+    val url = e.logo
+    var bmp by remember(url) { mutableStateOf(logos.cached(url)) }
+    LaunchedEffect(url) { if (bmp == null && url.isNotEmpty()) bmp = logos.load(url) }
+    // A dark logo (dark letters on nothing) would vanish on the dark tile: it gets a light one. Light logos keep the
+    // dark tile, also on a white (focused) row.
+    val tile = when {
+        bmp != null && logos.isDark(url) -> LOGO_LIGHT
+        bmp != null -> TILE_DARK
+        focused -> Color.Black.copy(alpha = 0.07f)
+        else -> TILE_DARK
+    }
+    Box(
+        Modifier.size(width = size, height = size * 3 / 4).clip(RoundedCornerShape(size / 6)).background(tile),
+        contentAlignment = Alignment.Center,
+    ) {
+        val b = bmp
+        if (b != null) {
+            Image(b.asImageBitmap(), null, Modifier.fillMaxSize().padding(size / 12), contentScale = ContentScale.Fit)
+        } else {
+            val words = e.name.split(' ').filter { it.isNotBlank() }
+            val letters = (if (words.size >= 2) words.take(2).joinToString("") { w -> w.take(if (w.all(Char::isDigit)) 2 else 1) } else e.name.take(3)).uppercase()
+            BasicText(letters, style = T.style((size.value / 4).toInt(), FontWeight.Bold, if (focused) INK_ON_WHITE else Color.White), maxLines = 1)
+        }
+    }
+}
+
+/** The name of a group in the channel list: the special groups, all channels, or the provider's group. */
+@Composable
+internal fun groupLabel(w: WatchState, g: String?): String = when (g) {
+    null -> stringResource(R.string.countries_all)
+    WatchState.FAVOURITES -> stringResource(R.string.group_favourites)
+    WatchState.RECENT -> stringResource(R.string.group_recent)
+    WatchState.OFF -> stringResource(R.string.org_off_group)
+    else -> w.groupName(g)
+}
+
+/**
+ * The channel list over the picture, on the left (the picture keeps playing on the right): groups with their counts
+ * (Search, the guide and Settings first), then the channels of the group in focus with what is on now and what comes
+ * next. It opens on the channel playing; OK plays a channel and closes the list; OK held (or Menu) on a channel opens
+ * its menu.
+ */
+@Composable
+private fun ChannelList(w: WatchState) {
+    var shown by remember { mutableStateOf(w.group) }
+    val channels = remember(shown, w.entries, w.favourites, w.recent, w.arrangement) { w.channelsIn(shown) }
+    val counts = remember(w.entries, w.favourites, w.recent, w.arrangement) { w.groupCounts() }
+    val listState = rememberLazyListState()
+    val groupState = rememberLazyListState()
+    // One focus handle per channel row, so the focus can return to a row (after its menu closes).
+    val rowFocus = remember { HashMap<String, FocusRequester>() }
+    fun focusOf(e: Lineup.Entry) = rowFocus.getOrPut(e.id) { FocusRequester() }
+    val groupFocus = remember { FocusRequester() }
+    val nf = remember { java.text.NumberFormat.getIntegerInstance() }
+    // The groups column: Favourites and Recent (when they have channels), All channels, the groups.
+    val groups: List<String?> = listOfNotNull(
+        WatchState.FAVOURITES.takeIf { w.favourites.isNotEmpty() }, WatchState.RECENT.takeIf { w.recent.isNotEmpty() },
+    ) + listOf(null) + w.groups
+    Box(Modifier.fillMaxSize().padding(start = SAFE_X, top = 29.dp, bottom = 29.dp)) {
+        Glass(Modifier.width(LIST_W).fillMaxHeight()) {
+            Row(Modifier.fillMaxSize().padding(15.dp)) {
+                // Coming in from the channels, the focus goes to the group they belong to (not the row at that height).
+                LazyColumn(
+                    Modifier.width(GROUPS_W).fillMaxHeight()
+                        // Right: to the top of the channels shown (the one playing when it is in view), not to the row
+                        // that happens to be at the same height as the group.
+                        .onPreviewKeyEvent { k ->
+                            if (k.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                            if (k.type == KeyEventType.KeyDown) {
+                                val inView = listState.layoutInfo.visibleItemsInfo.map { it.index }
+                                val at = channels.indexOf(w.current).takeIf { it in inView } ?: listState.firstVisibleItemIndex
+                                channels.getOrNull(at)?.let { runCatching { focusOf(it).requestFocus() } }
+                            }
+                            true
+                        }
+                        .focusProperties { onEnter = { runCatching { groupFocus.requestFocus() } } }.focusGroup(),
+                    state = groupState, verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    item { GroupRow(stringResource(R.string.search_title), false, onClick = { w.overlay = Overlay.SEARCH }, icon = "search") {} }
+                    item { GroupRow(stringResource(R.string.opt_guide), false, onClick = w::openGuide, icon = "guide") {} }
+                    item { GroupRow(stringResource(R.string.opt_settings), false, onClick = w::openSettings, icon = "gear") {} }
+                    item { Box(Modifier.padding(horizontal = 8.dp, vertical = 6.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f))) }
+                    items(groups, key = { it ?: "\u0000all" }) { g ->
+                        val icon = when {
+                            g == null -> "list"
+                            g == WatchState.FAVOURITES -> "star"
+                            g == WatchState.RECENT -> "clock"
+                            w.isOwnGroup(g) -> "tag"
+                            else -> "folder"
+                        }
+                        GroupRow(groupLabel(w, g), shown == g, icon = icon, count = counts[g]?.let(nf::format), focus = if (shown == g) groupFocus else null) { shown = g }
+                    }
+                }
+                Box(Modifier.padding(start = 10.dp, end = 12.dp).width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.12f)))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 7.dp), verticalAlignment = Alignment.Bottom) {
+                        BasicText(groupLabel(w, shown), Modifier.weight(1f), style = T.ui(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText(stringResource(R.string.list_hint), Modifier.padding(start = 8.dp), style = T.ui(10, color = T.faint), maxLines = 1)
+                        // The time in the panel (top right of the screen is where channels put their logo).
+                        BasicText(clock(w.clock), Modifier.padding(start = 16.dp), style = T.ui(14, FontWeight.Medium), maxLines = 1)
+                    }
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        items(channels, key = { it.id }) { e ->
+                            ChannelRow(w, e, focusOf(e), onMenu = { w.menuFor = e }) {
+                                w.play(e, inGroup = shown)
+                                w.overlay = Overlay.NONE
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    w.menuFor?.let { e -> ChannelMenu(w, e) { w.menuFor = null; w.refocus = e.id } }
+    // Another group: its channels from the top (not half-way a row of the group before).
+    val opened = remember { booleanArrayOf(false) }
+    LaunchedEffect(shown) {
+        if (opened[0]) listState.scrollToItem(0)
+        opened[0] = true
+    }
+    LaunchedEffect(w.refocus) {
+        val id = w.refocus ?: return@LaunchedEffect
+        awaitFrame()
+        runCatching { rowFocus[id]?.requestFocus() }
+        w.refocus = null
+    }
+    // Open on the channel playing (scrolled into view, a few rows from the top).
+    LaunchedEffect(Unit) {
+        val i = channels.indexOf(w.current)
+        // The top (Search, guide, settings) stays in view unless the group is further down than the panel shows.
+        val at = groups.indexOf(shown) + TOP_ROWS
+        groupState.scrollToItem(if (at < GROUPS_IN_VIEW) 0 else at - ROWS_ABOVE)
+        if (i >= 0) {
+            listState.scrollToItem((i - ROWS_ABOVE).coerceAtLeast(0))
+            awaitFrame()
+            w.current?.let { runCatching { focusOf(it).requestFocus() } }
+        }
+    }
+}
+
+private const val ROWS_ABOVE = 3
+/** Search, guide, settings and the line under them, above the groups. */
+private const val TOP_ROWS = 4
+private const val GROUPS_IN_VIEW = 12
+/** Wide enough for now and next beside each channel; the picture stays in view on the right. */
+private val LIST_W = 840.dp
+private val GROUPS_W = 250.dp
+private val NEXT_W = 150.dp
+
+/** A channel's menu (OK held or Menu): favourite on or off, switch it off, or organise the channels from here. */
+@Composable
+private fun ChannelMenu(w: WatchState, e: Lineup.Entry, close: () -> Unit) {
+    val first = remember { FocusRequester() }
+    Box(Modifier.fillMaxSize().padding(end = SAFE_X + 24.dp, top = 110.dp), contentAlignment = Alignment.TopEnd) {
+        Glass(Modifier.width(360.dp), radius = 22.dp) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.padding(start = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ChannelTile(w.logos, e, 46.dp)
+                    BasicText(e.name, Modifier.padding(start = 10.dp), style = T.ui(14, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                val fav = w.isFavourite(e)
+                MenuRow("star", stringResource(if (fav) R.string.favourite_remove else R.string.favourite_add), first) { w.toggleFavourite(e); close() }
+                MenuRow("eye_off", stringResource(R.string.org_switch_off)) {
+                    w.setOff(listOf(e.id), off = true)
+                    w.menuFor = null
+                }
+                MenuRow("list", stringResource(R.string.org_title) + "…") { w.openOrganise(e) }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { awaitFrame(); runCatching { first.requestFocus() } }
+}
+
+@Composable
+private fun MenuRow(icon: String, text: String, focus: FocusRequester? = null, onClick: () -> Unit) {
+    FocusRow(onClick, Modifier.fillMaxWidth(), radius = 12.dp, focusRequester = focus) { f ->
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LineIcon(icon, 19.dp, if (f) INK_ON_WHITE else Color.White)
+            BasicText(text, Modifier.padding(start = 10.dp), style = T.ui(13, FontWeight.Medium, if (f) INK_ON_WHITE else Color.White), maxLines = 1)
+        }
+    }
+}
+
+/** A group: icon, name and count; focusing it shows its channels next to it. */
+@Composable
+private fun GroupRow(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit = {},
+    icon: String? = null,
+    count: String? = null,
+    focus: FocusRequester? = null,
+    onFocus: () -> Unit,
+) {
+    FocusRow(onClick, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus() }, radius = 11.dp, focusRequester = focus,
+        idle = if (selected) Color.White.copy(alpha = 0.13f) else Color.Transparent) { f ->
+        val color = if (f) INK_ON_WHITE else if (selected) T.white else T.dim
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            icon?.let { LineIcon(it, 16.dp, color); Spacer(Modifier.width(9.dp)) }
+            // One line; a name that does not fit scrolls past while its row has the focus.
+            BasicText(name, Modifier.weight(1f).let { if (f) it.basicMarquee(iterations = Int.MAX_VALUE) else it },
+                style = T.ui(12, FontWeight.Medium, color), maxLines = 1, overflow = if (f) TextOverflow.Clip else TextOverflow.Ellipsis)
+            count?.let { BasicText(it, Modifier.padding(start = 4.dp), style = T.ui(10, color = if (f) INK_SUB else T.faint), maxLines = 1) }
+        }
+    }
+}
+
+/** A channel: number, logo, name, what is on now with how far along it is, and what comes next (with its time). */
+@Composable
+private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, onMenu: () -> Unit, onClick: () -> Unit) {
+    // Right: this channel's programmes (earlier ones from the archive).
+    FocusRow(onClick, Modifier.fillMaxWidth().onKeyEvent { k ->
+        if (k.key == Key.DirectionRight && k.type == KeyEventType.KeyDown) { w.openSchedule(e); true } else false
+    }, radius = 12.dp, focusRequester = focus, idle = Color.Transparent, onLongClick = onMenu) { f ->
+        val (now, next) = w.nowAndNext(e)
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.width(32.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if (e == w.current) Box(Modifier.padding(end = 4.dp).size(5.dp).clip(CircleShape).background(OK_GREEN))
+                BasicText("${w.numberOf(e)}", style = T.ui(12, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1)
+            }
+            Spacer(Modifier.width(10.dp))
+            ChannelTile(w.logos, e, 40.dp, f)
+            Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(e.name, Modifier.weight(1f, fill = false), style = T.ui(13, FontWeight.Bold, if (f) INK_ON_WHITE else T.white),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (e.catchUp != null) LineIcon("refresh", 11.dp, if (f) CATCH_UP_ON_WHITE else CATCH_UP, Modifier.padding(start = 5.dp))
+                    if (w.isFavourite(e)) LineIcon("star", 11.dp, if (f) INK_SUB else WARN, Modifier.padding(start = 4.dp))
+                }
+                now?.let { BasicText(it.title, style = T.ui(11, color = if (f) INK_SUB else T.dim), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                now?.let { Progress(it, w.clock, Modifier.padding(top = 4.dp, end = 12.dp).fillMaxWidth(), focused = f, thin = true) }
+            }
+            // What comes next: its start time and title.
+            Column(Modifier.padding(start = 12.dp).width(NEXT_W)) {
+                next?.let {
+                    BasicText(clock(it.start), style = T.ui(10, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1)
+                    BasicText(it.title, style = T.ui(11, color = if (f) INK_SUB else T.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** Watching back and Up/Down pressed: stay, or back to live TV? The focus starts on staying. */
+@Composable
+private fun LiveAsk(w: WatchState) {
+    val stay = remember { FocusRequester() }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+        Glass(Modifier.width(560.dp)) {
+            Column(Modifier.padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText(stringResource(R.string.live_ask_title), style = T.ui(18, FontWeight.Bold))
+                w.archive?.let { BasicText(stringResource(R.string.live_ask_text, it.title), style = T.ui(13, color = T.dim), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PillButton(stringResource(R.string.live_ask_stay), w::stayInArchive, focusRequester = stay)
+                    PillButton(stringResource(R.string.archive_live), w::backToLive)
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { stay.requestFocus() }
+    }
+}
+
+/** Once after an update: "Updated to version …", top left, for a few seconds. */
+@Composable
+private fun UpdatedNote() {
+    val version = com.tinteractive.mytvlive.data.Updates.ui.justUpdated
+    if (version.isEmpty()) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(version) {
+        delay(UPDATED_NOTE_MS)
+        com.tinteractive.mytvlive.data.Updates.announced(context)
+    }
+    Box(Modifier.fillMaxSize().padding(start = SAFE_X, top = SAFE_Y + 10.dp)) {
+        Glass(radius = 19.dp) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LineIcon("check", 16.dp, OK_GREEN)
+                BasicText(stringResource(R.string.upd_updated, version), Modifier.padding(start = 8.dp), style = T.ui(12, FontWeight.Medium))
+            }
+        }
+    }
+}
+
+private const val UPDATED_NOTE_MS = 8_000L
+
+/** Keys and what they do, as small chips on one line ("OK Zenders  ▶ Opties"). */
+@Composable
+internal fun KeyHints(keys: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+        keys.forEach { (k, text) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 4.dp)) {
+                    BasicText(k, style = T.ui(10, FontWeight.Bold), maxLines = 1)
+                }
+                Spacer(Modifier.width(4.dp))
+                BasicText(text, style = T.ui(10, color = Color.White.copy(alpha = 0.62f)), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** "nog 13 min", "nog 1 uur 48 min": how long until [ms] from now. */
+@Composable
+internal fun untilText(ms: Long): String {
+    val minutes = ((ms + 59_999L) / 60_000L).toInt().coerceAtLeast(0)
+    return if (minutes >= 60) stringResource(R.string.in_hours_min, minutes / 60, minutes % 60) else stringResource(R.string.in_min, minutes)
+}
+
+
+/** The catch-up colour on a white (focused) row. */
+internal val CATCH_UP_ON_WHITE = Color(0xFF1F6FB2)

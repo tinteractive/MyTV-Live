@@ -1,0 +1,62 @@
+name: Report a problem
+description: Something in MyTV Live does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please write in English if you can; other languages are fine too.
+        **Never include your provider's address, your user name, your password or a playlist link**, and no other
+        personal details such as your IP address.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the channel list …
+        2. Press OK on …
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: MyTV Live version
+      description: Settings → About MyTV Live
+      placeholder: "2026.12.1"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: TV or box
+      description: Brand and model
+      placeholder: "e.g. Sony Bravia XR-55A80J, Chromecast with Google TV"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      description: TV settings → Device preferences → About
+      placeholder: "e.g. 11"
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of subscription
+      options:
+        - Xtream Codes
+        - M3U link
+        - Not about a subscription
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: A photo of the screen helps a lot. Cover or crop anything that shows your provider or login.

@@ -1,0 +1,69 @@
+# What MyTV Live does
+
+MyTV Live plays the subscription you already have. Everything works with the arrows, OK and Back.
+
+## Your subscription
+
+- **Xtream Codes** (server, user name, password) or an **M3U link**.
+- **From your phone:** the TV shows a QR code; scan it and fill in the details on your phone instead of with the remote.
+- Channels are refreshed once a day and the TV guide twice a day, in the background, while you keep watching.
+- The password and the link are stored encrypted on the TV.
+- Large lists are fine: tens of thousands of channels load in seconds.
+
+## Watching
+
+| Key | What it does |
+|---|---|
+| ◀ | The channel list, with search, the TV guide and the settings |
+| ▲ ▼ | The next or previous channel (the direction can be turned around) |
+| ▶ | Options: sound, subtitles, favourite, from the beginning, picture size |
+| OK | What is on now and next; hold OK for more about the programme |
+| Back | The TV guide |
+| 0–9 | Type a channel number |
+
+- The app **starts on the channel you watched last**. The picture keeps playing behind the list and in a window in the
+  TV guide; browsing never switches channel, only OK does.
+- When a stream stops, MyTV Live connects again by itself.
+- A channel that your provider lists several times (SD, HD, 4K) is **one channel** in the list; you choose which
+  quality to prefer.
+
+## Channel list
+
+- Groups from your provider, **Favourites**, **Recent** and all channels.
+- Every channel with what is on now, how far it is, and what comes next.
+- **Search** shows results while you type.
+- Hold OK (or press Menu) on a channel: favourite, switch off, organise.
+
+## TV guide and catch-up
+
+- A grid of your channels over time, from seven days back to three days ahead.
+- Jump a day, to now, or to a group.
+- Channels with **catch-up** (marked ↺) play programmes from the past, or the current programme **from the beginning**.
+  MyTV Live asks before it leaves a programme you are watching back.
+
+## Sound, subtitles and picture
+
+- Choose the audio track and the subtitles per channel; set the languages you prefer once.
+- Picture subtitles (DVB) are drawn sharper, with their own thin edge.
+- Picture size: fit, fill or zoom.
+- Tunnelled playback can be switched on for TVs that play smoother with it.
+
+## Your own order
+
+- **Countries:** lists often carry channels from dozens of countries; choose the ones you want to see.
+- **Organise channels:** move channels, switch them off, and make your own groups, on the TV or on your phone.
+
+## With your home screen
+
+- The last channel appears in **Continue watching** (Android TV's Watch Next row, also in
+  [MyTV Launcher](https://github.com/tinteractive/MyTV)); opening it starts on that channel.
+
+## Updates
+
+- Settings → System → **Updates** checks GitHub when you ask, or once a week if you switch that on, shows what is new
+  and installs it when you choose Install.
+- On a TV with network debugging on, **Install new versions** makes that one press.
+
+## What it does not do
+
+No recording, no multiview, no films and series library, no themes, and no channels of its own.

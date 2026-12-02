@@ -1,0 +1,61 @@
+name: Does it work on your TV?
+description: Tell us how MyTV Live runs on your TV, box or stick (two minutes, also when everything simply works)
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        MyTV Live is developed on one Philips Android TV, so every other device is news. Thank you!
+        Never include your provider's address, your user name, your password or a playlist link.
+  - type: input
+    id: device
+    attributes:
+      label: TV or box
+      description: Brand and model
+      placeholder: "e.g. NVIDIA Shield TV Pro 2019, TCL 55C645"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Android TV or Google TV?
+      options:
+        - Android TV
+        - Google TV
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      description: TV settings → Device preferences → About
+      placeholder: "e.g. 12"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MyTV Live version
+      description: Settings → About MyTV Live
+      placeholder: "2026.12.1"
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      options:
+        - label: Installing and the welcome screen
+        - label: Channels play smoothly
+        - label: Zapping is quick
+        - label: Sound tracks and subtitles
+        - label: The TV guide
+        - label: Catch-up
+        - label: Filling in the subscription from the phone (QR code)
+        - label: The last channel in Continue watching on the home screen
+        - label: Updating from inside the app
+  - type: textarea
+    id: notes
+    attributes:
+      label: What does not work, or is different?

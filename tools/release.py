@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Prepares, and with --publish publishes, a release of MyTV Live (maintainer only).
+
+    python tools/release.py             # dist/MyTV-Live.apk, dist/update.json and dist/notes.md
+    python tools/release.py --publish   # the same, then a GitHub release "v<version>" with the APK and update.json
+
+Before running: set appVersion (<year>.<month>.<build>) in android/app/build.gradle.kts, add that version at the top
+of tools/releases.json (what is new, in every app language) and to CHANGELOG.md, and build the signed release APK
+(gradlew :app:testDebugUnitTest :app:lintRelease :app:detekt :app:assembleRelease, with the signing key).
+
+Every release has one APK with a fixed name: .../releases/latest/download/MyTV-Live.apk is always the newest (the
+install instructions use it). The TV reads update.json from the newest release and downloads the APK from that
+release's own folder. dist/ also keeps a copy with the version in its name.
+"""
+import hashlib, json, os, re, shutil, subprocess, sys
+
+LANGUAGES = ('en', 'nl', 'de', 'fr')
+APK = 'MyTV-Live.apk'
+MAX_APK_BYTES = 8 * 1024 * 1024
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.normpath(os.path.join(here, '..'))
+repo = os.environ.get('MTL_UPDATE_REPO', 'tinteractive/MyTV-Live')
+gradle = open(os.path.join(root, 'android', 'app', 'build.gradle.kts'), encoding='utf-8').read()
+version = re.search(r'val appVersion = "(\d{4}\.\d{1,2}\.\d{1,4})"', gradle).group(1)
+y, m, b = (int(x) for x in version.split('.'))
+code = y * 1_000_000 + m * 10_000 + b
+
+history = json.load(open(os.path.join(here, 'releases.json'), encoding='utf-8'))
+current = history[0]
+if current['version'] != version:
+    sys.exit(f'tools/releases.json must start with {version}')
+missing = [lang for lang in LANGUAGES if not current['notes'].get(lang)]
+if missing:
+    sys.exit(f'notes missing a language: {missing}')
+
+apk_in = os.path.join(root, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')
+if not os.path.isfile(apk_in):
+    sys.exit('no signed release APK: build it first (gradlew :app:assembleRelease with the signing key)')
+newest_source = max(os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(os.path.join(root, 'android', 'app', 'src')) for f in fs)
+if newest_source > os.path.getmtime(apk_in):
+    sys.exit('the release APK is older than the source: build it again')
+
+dist = os.path.join(root, 'dist')
+os.makedirs(dist, exist_ok=True)
+apk_out = os.path.join(dist, APK)
+shutil.copyfile(apk_in, apk_out)
+shutil.copyfile(apk_in, os.path.join(dist, f'mytvlive-{version}.apk'))      # local archive only
+data = open(apk_out, 'rb').read()
+if len(data) > MAX_APK_BYTES:
+    sys.exit(f'APK over budget: {len(data):,} bytes')
+manifest = {'version': version, 'code': code, 'apk': APK, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'notes': current['notes']}
+json.dump(manifest, open(os.path.join(dist, 'update.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+# The release text on GitHub is always English.
+notes = [f"MyTV Live {version} ({current.get('date', '')})", '', current['notes']['en'], '',
+         'Install: see docs/INSTALL.md in the repository. The TV app checks `update.json` of the latest release '
+         '(only when you ask, or weekly if switched on).']
+open(os.path.join(dist, 'notes.md'), 'w', encoding='utf-8').write('\n'.join(notes))
+print(f'dist/{APK}  ({len(data):,} bytes)\ndist/update.json  version {version}, code {code}')
+
+if '--publish' in sys.argv[1:]:
+    if subprocess.run(['gh', 'release', 'view', f'v{version}', '--repo', repo], capture_output=True).returncode == 0:
+        sys.exit(f'v{version} already exists on {repo}: raise appVersion first')
+    subprocess.run(['gh', 'release', 'create', f'v{version}', apk_out, os.path.join(dist, 'update.json'), '--repo', repo,
+                    '--title', f'MyTV Live {version}', '--notes-file', os.path.join(dist, 'notes.md')], check=True)
+    print(f'Published v{version} to https://github.com/{repo}/releases')

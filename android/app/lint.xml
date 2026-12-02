@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- The app runs on TVs only; the manifest asks for landscape on purpose. -->
+    <issue id="DiscouragedApi" severity="ignore" />
+    <!-- Value labels such as "%d channels" are short UI labels; the languages are fixed. -->
+    <issue id="PluralsCandidate" severity="ignore" />
+    <!-- The app sets its own language (bundled ones only); no Play language splits are used. -->
+    <issue id="AppBundleLocaleChanges" severity="ignore" />
+    <!-- False positives in correct German and French texts. -->
+    <issue id="Typos" severity="ignore" />
+</lint>
