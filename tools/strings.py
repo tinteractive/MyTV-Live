@@ -87,6 +87,8 @@ S = {
 'add_xtream_sub': ['Server, user name and password', 'Server, gebruikersnaam en wachtwoord', 'Server, Benutzername und Passwort', 'Serveur, nom d’utilisateur et mot de passe'],
 'add_m3u': ['M3U link', 'M3U-link', 'M3U-Link', 'Lien M3U'],
 'add_m3u_sub': ['A web address you got from your provider', 'Een adres dat je van je aanbieder kreeg', 'Eine Adresse von deinem Anbieter', 'Une adresse fournie par ton fournisseur'],
+'add_demo': ['Demo', 'Demo', 'Demo', 'Démo'],
+'add_demo_sub': ['Try it first: made-up channels and a test film', 'Eerst proberen: verzonnen zenders en een testfilm', 'Erst ausprobieren: erfundene Sender und ein Testfilm', 'Essayer d’abord : chaînes inventées et film de test'],
 'field_server': ['Server', 'Server', 'Server', 'Serveur'],
 'field_server_hint': ['For example http://example.com:8080', 'Bijvoorbeeld http://example.com:8080', 'Zum Beispiel http://example.com:8080', 'Par exemple http://example.com:8080'],
 'field_user': ['User name', 'Gebruikersnaam', 'Benutzername', 'Nom d’utilisateur'],

@@ -284,6 +284,7 @@ private fun Subscription(state: AppState) {
                 Screen.Choose -> {
                     ChoiceRow("server", stringResource(R.string.add_xtream), stringResource(R.string.add_xtream_sub), { state.add(Playlist.Kind.XTREAM) }, firstFocus(s))
                     ChoiceRow("link", stringResource(R.string.add_m3u), stringResource(R.string.add_m3u_sub), { state.add(Playlist.Kind.M3U) })
+                    ChoiceRow("play", stringResource(R.string.add_demo), stringResource(R.string.add_demo_sub), { state.addDemo() })
                 }
                 is Screen.Form -> Form(state, s)
                 is Screen.Loading -> {
