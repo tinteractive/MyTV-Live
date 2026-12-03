@@ -95,7 +95,11 @@
     <string name="channels_loading">Zenders laden…</string>
     <string name="status_connecting">Verbinden…</string>
     <string name="status_reconnecting">Opnieuw verbinden…</string>
-    <string name="status_failed">Deze zender speelt nu niet; we proberen het opnieuw</string>
+    <string name="status_failed_title">Deze zender speelt nu niet</string>
+    <string name="status_failed_text">De tv heeft internet, dus het ligt aan de zender of je aanbieder. MyTV Live blijft het proberen.</string>
+    <string name="status_offline_title">Geen internet</string>
+    <string name="status_offline_text">De tv heeft geen verbinding. Controleer het netwerk; de zender komt vanzelf terug.</string>
+    <string name="status_failed_other">Andere zender</string>
     <string name="badge_catchup">TERUGKIJKEN</string>
     <string name="group_favourites">Favorieten</string>
     <string name="group_recent">Recent</string>
@@ -126,9 +130,6 @@
     <string name="day_today">Vandaag</string>
     <string name="day_yesterday">Gisteren</string>
     <string name="day_tomorrow">Morgen</string>
-    <string name="archive_hint">OK pauze  ·  ◀ ▶ %1$s  ·  Terug naar live</string>
-    <string name="skip_30s">30 seconden</string>
-    <string name="skip_minute">1 minuut</string>
     <string name="updating">Bijwerken…</string>
     <string name="refresh">Bijwerken</string>
     <string name="change">Aanpassen</string>
@@ -207,8 +208,9 @@
     <string name="archive_pause">Pauze</string>
     <string name="archive_play">Verder</string>
     <string name="archive_live">Naar live</string>
-    <string name="skip_30">30 s</string>
     <string name="skip_60">1 min</string>
+    <string name="skip_10">10 s</string>
+    <string name="skip_hold">vasthouden: 1 min</string>
     <string name="set_label_playing">Afspelen</string>
     <string name="set_label_sound">Geluid en ondertitels</string>
     <string name="set_label_control">Bediening en beeld</string>

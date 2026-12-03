@@ -95,7 +95,11 @@
     <string name="channels_loading">Chargement des chaînes…</string>
     <string name="status_connecting">Connexion…</string>
     <string name="status_reconnecting">Reconnexion…</string>
-    <string name="status_failed">Cette chaîne ne passe pas ; nouvel essai en cours</string>
+    <string name="status_failed_title">Cette chaîne ne passe pas</string>
+    <string name="status_failed_text">La TV a internet : cela vient de la chaîne ou du fournisseur. MyTV Live continue d’essayer.</string>
+    <string name="status_offline_title">Pas d’internet</string>
+    <string name="status_offline_text">La TV n’est pas connectée. Vérifie le réseau ; la chaîne revient toute seule.</string>
+    <string name="status_failed_other">Autre chaîne</string>
     <string name="badge_catchup">REPLAY</string>
     <string name="group_favourites">Favoris</string>
     <string name="group_recent">Récents</string>
@@ -126,9 +130,6 @@
     <string name="day_today">Aujourd’hui</string>
     <string name="day_yesterday">Hier</string>
     <string name="day_tomorrow">Demain</string>
-    <string name="archive_hint">OK pause  ·  ◀ ▶ %1$s  ·  Retour au direct</string>
-    <string name="skip_30s">30 secondes</string>
-    <string name="skip_minute">1 minute</string>
     <string name="updating">Mise à jour…</string>
     <string name="refresh">Actualiser</string>
     <string name="change">Modifier</string>
@@ -207,8 +208,9 @@
     <string name="archive_pause">Pause</string>
     <string name="archive_play">Lecture</string>
     <string name="archive_live">Direct</string>
-    <string name="skip_30">30 s</string>
     <string name="skip_60">1 min</string>
+    <string name="skip_10">10 s</string>
+    <string name="skip_hold">maintenir : 1 min</string>
     <string name="set_label_playing">Lecture</string>
     <string name="set_label_sound">Son et sous-titres</string>
     <string name="set_label_control">Télécommande et image</string>

@@ -95,7 +95,11 @@
     <string name="channels_loading">Loading channels…</string>
     <string name="status_connecting">Connecting…</string>
     <string name="status_reconnecting">Reconnecting…</string>
-    <string name="status_failed">This channel is not playing right now; trying again</string>
+    <string name="status_failed_title">This channel is not playing</string>
+    <string name="status_failed_text">The TV has internet, so it is the channel or your provider. MyTV Live keeps trying.</string>
+    <string name="status_offline_title">No internet</string>
+    <string name="status_offline_text">The TV is not connected. Check its network; the channel comes back by itself.</string>
+    <string name="status_failed_other">Another channel</string>
     <string name="badge_catchup">CATCH-UP</string>
     <string name="group_favourites">Favourites</string>
     <string name="group_recent">Recent</string>
@@ -126,9 +130,6 @@
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
     <string name="day_tomorrow">Tomorrow</string>
-    <string name="archive_hint">OK pause  ·  ◀ ▶ %1$s  ·  Back to live</string>
-    <string name="skip_30s">30 seconds</string>
-    <string name="skip_minute">1 minute</string>
     <string name="updating">Updating…</string>
     <string name="refresh">Refresh</string>
     <string name="change">Change</string>
@@ -207,8 +208,9 @@
     <string name="archive_pause">Pause</string>
     <string name="archive_play">Play</string>
     <string name="archive_live">To live</string>
-    <string name="skip_30">30 s</string>
     <string name="skip_60">1 min</string>
+    <string name="skip_10">10 s</string>
+    <string name="skip_hold">hold: 1 min</string>
     <string name="set_label_playing">Playing</string>
     <string name="set_label_sound">Sound and subtitles</string>
     <string name="set_label_control">Remote and picture</string>
