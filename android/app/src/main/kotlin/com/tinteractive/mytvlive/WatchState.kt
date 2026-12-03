@@ -464,7 +464,7 @@ class WatchState(
                 favourites = moved(favourites, favourites.filter { it in byId })
                 prefs.favourites = favourites
             }
-            view != null && isOwnGroup(view) -> {
+            isOwnGroup(view) -> {
                 val name = view.removePrefix(OWN)
                 rearrange(arrangement.copy(own = arrangement.own.map { g -> if (g.name == name) g.copy(ids = moved(g.ids, g.ids.filter { it in byId })) else g }))
             }

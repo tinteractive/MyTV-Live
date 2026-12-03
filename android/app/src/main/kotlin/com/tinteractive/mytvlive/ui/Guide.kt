@@ -205,7 +205,7 @@ private fun Toolbar(w: WatchState) {
     val p = e?.let { GuideMath.programmeAt(w.programmesOf(it), w.guideAt) }
     val back = e != null && p != null && p.stop <= w.clock && w.canCatchUp(e, p)
     val later = e != null && p != null && p.start > w.clock
-    val reminded = later && w.hasReminder(e!!, p!!)
+    val reminded = later && w.hasReminder(e, p)
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         // The day in view, then what each button does, with its colour key (most TV remotes have them); ▲ from the top
         // channel reaches the buttons too.

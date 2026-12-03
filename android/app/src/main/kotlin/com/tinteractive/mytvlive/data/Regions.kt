@@ -29,6 +29,9 @@ object Regions {
 
     const val OTHER = "o:"
 
+    /** A country as a locale (for its name in a language); the root locale for a code that is not a country's. */
+    fun country(iso: String): Locale = runCatching { Locale.Builder().setRegion(iso).build() }.getOrDefault(Locale.ROOT)
+
     /** Provider codes for a group of countries. */
     val AREAS = setOf("LAT", "LATAM", "LATINO", "AFR", "AFRICA", "ASIA", "EXYU", "BALKAN", "CRB", "CARIB", "EU", "EUR", "NA", "KU", "KURD", "MENA", "ARAB", "ARABIC")
 
@@ -69,7 +72,7 @@ object Regions {
         val langs = listOf("en", "nl", "de", "fr", "es", "it", "pt").map { Locale.forLanguageTag(it) }
         val native = Locale.getAvailableLocales().filter { it.country.length == 2 }.groupBy { it.country }
         for (iso in ISO) {
-            val place = Locale("", iso)
+            val place = country(iso)
             (langs + native[iso].orEmpty()).forEach { l -> norm(place.getDisplayCountry(l)).takeIf { it.length >= 4 }?.let { m.putIfAbsent(it, iso) } }
         }
         EXTRA_NAMES.forEach { (k, v) -> m[norm(k)] = v }

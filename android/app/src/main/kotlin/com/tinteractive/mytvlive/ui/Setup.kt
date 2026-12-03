@@ -441,7 +441,7 @@ private fun AllTile(on: Boolean, focusRequester: FocusRequester?, onClick: () ->
 /** What a region is called: the country in the screen's language, a known region, the countries in it, or the theme. */
 @Composable
 internal fun regionName(r: Regions.Region, locale: java.util.Locale): String = when (r.kind) {
-    Regions.Kind.COUNTRY -> java.util.Locale("", r.code).getDisplayCountry(locale).ifEmpty { r.code }
+    Regions.Kind.COUNTRY -> Regions.country(r.code).getDisplayCountry(locale).ifEmpty { r.code }
     Regions.Kind.AREA -> when (r.code) {
         "AR", "ARAB", "ARABIC", "MENA" -> language("ar", locale)
         "KU", "KURD" -> language("ku", locale)
@@ -452,7 +452,7 @@ internal fun regionName(r: Regions.Region, locale: java.util.Locale): String = w
         "CRB", "CARIB" -> stringResource(R.string.area_caribbean)
         "EU", "EUR" -> stringResource(R.string.area_europe)
         "NA" -> stringResource(R.string.area_north_america)
-        else -> r.countries.take(3).joinToString(", ") { java.util.Locale("", it).getDisplayCountry(locale) }.ifEmpty { r.code }
+        else -> r.countries.take(3).joinToString(", ") { Regions.country(it).getDisplayCountry(locale) }.ifEmpty { r.code }
     }
     Regions.Kind.THEME -> if (r.code in ADULT_CODES) stringResource(R.string.theme_adults) else themeName(r)
     Regions.Kind.OTHER -> stringResource(R.string.countries_none)
