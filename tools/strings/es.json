@@ -367,6 +367,7 @@
   "err_login": "El usuario o la contraseña no se aceptan.",
   "err_expired": "Esta suscripción ha caducado. Renuévala con tu proveedor.",
   "err_not_playlist": "Esta dirección no da una lista de canales. Comprueba que sea el enlace M3U de tu proveedor.",
-  "err_empty": "La lista está vacía: no tiene canales en directo."
+  "err_empty": "La lista está vacía: no tiene canales en directo.",
+  "live_no_pause": "Pausar y retroceder solo funciona en canales con diferido (↺)"
  }
 }

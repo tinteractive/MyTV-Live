@@ -219,6 +219,7 @@
     <string name="remind_soon">Begint om %1$s</string>
     <string name="remind_begun">Is net begonnen</string>
     <string name="remind_close">Sluiten</string>
+    <string name="live_no_pause">Pauzeren en terugspoelen kan alleen op zenders met terugkijken (↺)</string>
     <string name="skip_hold">vasthouden: 1 min</string>
     <string name="set_label_playing">Afspelen</string>
     <string name="set_label_sound">Geluid en ondertitels</string>

@@ -219,6 +219,7 @@
     <string name="remind_soon">Inizia alle %1$s</string>
     <string name="remind_begun">È appena iniziato</string>
     <string name="remind_close">Chiudi</string>
+    <string name="live_no_pause">Pausa e riavvolgimento solo sui canali con rivedi (↺)</string>
     <string name="skip_hold">tieni premuto: 1 min</string>
     <string name="set_label_playing">Riproduzione</string>
     <string name="set_label_sound">Audio e sottotitoli</string>

@@ -300,6 +300,7 @@ S = {
 'remind_soon': ['Begins at %1$s', 'Begint om %1$s', 'Beginnt um %1$s', 'Commence à %1$s'],
 'remind_begun': ['Has just begun', 'Is net begonnen', 'Hat gerade begonnen', 'Vient de commencer'],
 'remind_close': ['Close', 'Sluiten', 'Schließen', 'Fermer'],
+'live_no_pause': ['Pausing and rewinding only works on channels with catch-up (↺)', 'Pauzeren en terugspoelen kan alleen op zenders met terugkijken (↺)', 'Pause und Zurückspulen gehen nur bei Sendern mit Replay (↺)', 'Pause et retour arrière : seulement sur les chaînes avec replay (↺)'],
 'skip_hold': ['hold: 1 min', 'vasthouden: 1 min', 'halten: 1 Min.', 'maintenir : 1 min'],
 'set_label_playing': ['Playing', 'Afspelen', 'Wiedergabe', 'Lecture'],
 'set_label_sound': ['Sound and subtitles', 'Geluid en ondertitels', 'Ton und Untertitel', 'Son et sous-titres'],

@@ -219,6 +219,7 @@
     <string name="remind_soon">Empieza a las %1$s</string>
     <string name="remind_begun">Acaba de empezar</string>
     <string name="remind_close">Cerrar</string>
+    <string name="live_no_pause">Pausar y retroceder solo funciona en canales con diferido (↺)</string>
     <string name="skip_hold">mantener: 1 min</string>
     <string name="set_label_playing">Reproducción</string>
     <string name="set_label_sound">Sonido y subtítulos</string>

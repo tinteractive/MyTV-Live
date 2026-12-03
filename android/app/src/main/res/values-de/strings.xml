@@ -219,6 +219,7 @@
     <string name="remind_soon">Beginnt um %1$s</string>
     <string name="remind_begun">Hat gerade begonnen</string>
     <string name="remind_close">Schließen</string>
+    <string name="live_no_pause">Pause und Zurückspulen gehen nur bei Sendern mit Replay (↺)</string>
     <string name="skip_hold">halten: 1 Min.</string>
     <string name="set_label_playing">Wiedergabe</string>
     <string name="set_label_sound">Ton und Untertitel</string>

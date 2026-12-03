@@ -213,7 +213,8 @@ fun ArchiveBar(w: WatchState) {
     val d = Instant.ofEpochMilli(p.start).atZone(zone).toLocalDate()
     val range = (if (d != LocalDate.now(zone)) dayName(d, short = true) + " " else "") + clock(p.start) + "–" + clock(p.stop)
     val skip = stringResource(if (w.fineSkip) R.string.skip_10 else R.string.skip_60)
-    // While keys add up a jump, the time is where the picture will go: shown larger, so it reads as the thing changing.
+    // While keys add up a jump, the time is where the picture will go: coloured, so it reads as the thing changing
+    // (the same size: a larger number made the whole bar jump).
     val seeking = w.archiveTarget != null
     Box(Modifier.fillMaxSize().padding(start = SAFE_X, end = SAFE_X, bottom = 31.dp), contentAlignment = Alignment.BottomCenter) {
         Glass(Modifier.fillMaxWidth()) {
@@ -227,7 +228,7 @@ fun ArchiveBar(w: WatchState) {
                 }
                 SeekBar(position.toFloat() / length)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    BasicText(duration(position), style = T.ui(if (seeking) 17 else 13, FontWeight.Bold))
+                    BasicText(duration(position), style = T.ui(13, FontWeight.Bold, if (seeking) OK_GREEN else T.white))
                     BasicText(" / " + duration(length), Modifier.padding(start = 2.dp), style = T.ui(13, color = Color.White.copy(alpha = 0.7f)))
                     Spacer(Modifier.weight(1f))
                     BasicText("−" + duration(length - position), style = T.ui(13, color = Color.White.copy(alpha = 0.7f)))
@@ -242,8 +243,11 @@ fun ArchiveBar(w: WatchState) {
                         Modifier.clip(RoundedCornerShape(21.dp)).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 13.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(LIVE_RED))
-                        Spacer(Modifier.width(6.dp))
+                        // The key that does it, as a key cap (a red dot here read as the remote's red key).
+                        Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 5.dp)) {
+                            BasicText(stringResource(R.string.key_back), style = T.ui(10, FontWeight.Bold), maxLines = 1)
+                        }
+                        Spacer(Modifier.width(7.dp))
                         BasicText(stringResource(R.string.archive_live), style = T.ui(12, FontWeight.Medium))
                     }
                 }

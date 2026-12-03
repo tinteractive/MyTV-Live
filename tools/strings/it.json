@@ -367,6 +367,7 @@
   "err_login": "Il nome utente o la password non sono accettati.",
   "err_expired": "Questo abbonamento è scaduto. Rinnovalo presso il tuo fornitore.",
   "err_not_playlist": "Questo indirizzo non dà un elenco di canali. Controlla che sia il link M3U del tuo fornitore.",
-  "err_empty": "La lista è vuota: non contiene canali in diretta."
+  "err_empty": "La lista è vuota: non contiene canali in diretta.",
+  "live_no_pause": "Pausa e riavvolgimento solo sui canali con rivedi (↺)"
  }
 }

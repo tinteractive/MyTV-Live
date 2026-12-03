@@ -219,6 +219,7 @@
     <string name="remind_soon">Começa às %1$s</string>
     <string name="remind_begun">Acabou de começar</string>
     <string name="remind_close">Fechar</string>
+    <string name="live_no_pause">Pausar e voltar só funciona em canais com rever (↺)</string>
     <string name="skip_hold">segurar: 1 min</string>
     <string name="set_label_playing">Reprodução</string>
     <string name="set_label_sound">Som e legendas</string>

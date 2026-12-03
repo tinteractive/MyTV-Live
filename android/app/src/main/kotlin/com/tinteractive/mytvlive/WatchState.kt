@@ -589,13 +589,14 @@ class WatchState(
     }
 
     /** Plays [p] of [e] from the archive (also the programme on now, from its start). */
-    fun playArchive(e: Lineup.Entry, p: Programme) {
-        if (!startArchive(e, p, 0L)) return
+    fun playArchive(e: Lineup.Entry, p: Programme, from: Long = 0L, pause: Boolean = false) {
+        val was = paused
+        paused = pause
+        if (!startArchive(e, p, from)) { paused = was; return }
         if (e != current) previous = current
         current = e
         archive = p
         archiveEntry = e
-        paused = false
         overlay = Overlay.NONE
         Log.i(TAG, "catch-up: ${(p.stop - p.start) / 60_000} min")
         archiveTick++
@@ -615,13 +616,35 @@ class WatchState(
         return true
     }
 
+    /** Pause or rewind was pressed on a channel without catch-up: said for a moment. */
+    var noPauseNote by mutableStateOf(false)
+        private set
+
+    /**
+     * The remote's pause or rewind key on live TV: the programme that is on continues from the archive, a moment
+     * behind live ([pause]: standing still there), where the bar and the keys of watching back take over. Only on
+     * channels with catch-up; a live stream itself cannot be paused or rewound.
+     */
+    fun rewindLive(pause: Boolean) {
+        val e = current ?: return
+        val p = nowAndNext(e).first
+        if (p == null || !canCatchUp(e, p)) {
+            noPauseNote = true
+            scope.launch { delay(NOTE_MS); noPauseNote = false }
+            return
+        }
+        val at = (System.currentTimeMillis() - p.start - if (pause) LIVE_EDGE_MS else MINUTE_MS).coerceAtLeast(0)
+        playArchive(e, p, from = at, pause = pause)
+    }
+
     fun backToLive() {
         liveAsk = false
         restarting?.cancel()
         archiveTarget = null
-        archive = null
-        paused = false
-        current?.let { play(it) }
+        // The archive is still set here on purpose: play() only starts the live stream when it sees the channel was
+        // not playing live (cleared first, it took the channel for "already playing" and the picture stood still).
+        val e = current
+        if (e != null) play(e) else { archive = null; paused = false }
     }
 
     /** Watching back and a zap key was pressed: asked first whether to go back to live TV (an easy slip). */
@@ -660,8 +683,12 @@ class WatchState(
         val p = archive ?: return
         val length = p.stop - p.start
         archiveTick++
+        // A programme that is still on can only be watched up to a moment ago: forward past that is live TV again.
+        val edge = System.currentTimeMillis() - p.start - LIVE_EDGE_MS
+        val wanted = (archiveTarget ?: position()) + ms
+        if (ms > 0 && edge < length && wanted >= edge) { backToLive(); return }
         val end = (length - if (archiveSeekable) SKIP_TAP_MS else MINUTE_MS).coerceAtLeast(0)
-        val target = ((archiveTarget ?: position()) + ms).coerceIn(0, end)
+        val target = wanted.coerceIn(0, end)
         archiveTarget = target
         restarting?.cancel()
         restarting = scope.launch {
@@ -1250,6 +1277,8 @@ class WatchState(
         private const val MIN_SUBTITLE_MS = 3_000L
         private const val MINUTE_MS = 60_000L
         private const val SKIP_TAP_MS = 10_000L
+        private const val LIVE_EDGE_MS = 30_000L
+        private const val NOTE_MS = 4_000L
         private const val SEEK_SETTLE_MS = 300L
         /** Skips pressed within this time add up before the stream starts again. */
         private const val SKIP_SETTLE_MS = 800L

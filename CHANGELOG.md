@@ -11,6 +11,10 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 - **Watching back:** a short press of ◀ ▶ now skips 10 seconds; hold the key, or use the remote's rewind and forward
   keys, for a minute a time. The bar shows where you are going while you skip. (Channels whose archive cannot seek
   keep skipping a minute.)
+- **Pause and rewind live TV:** on a channel with catch-up, the remote's pause and rewind keys take the programme
+  that is on into the archive, a moment behind live. Forward past "now" returns to live TV.
+- **Channel list:** holding ▲ or ▼ in a long list scrolls evenly and no longer stops half-way.
+- **Genre:** shown with the programme (information card, TV guide) when the guide gives one.
 - **A channel that does not play:** the message now says whether the TV has no internet or the channel itself is the
   problem, and what you can do.
 - **Channel list:** opens on your favourites at start-up when you have any.
