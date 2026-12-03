@@ -4,7 +4,7 @@ All notable changes to MyTV Live are listed here, newest first. Versions are `<y
 two digits, the build counted from 0 in every month (2027.01.0, 2027.01.1, …, then 2027.02.0).
 The notes the app itself shows (in every app language) are in [tools/releases.json](tools/releases.json).
 
-## Unreleased
+## 2026.12.4
 
 - **Reminders:** OK on a programme that has not begun (TV guide, a channel's programmes) sets a reminder. Two minutes
   before it begins the app says so, and OK goes to that channel. Reminders work while the app is open.

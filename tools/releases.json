@@ -1,5 +1,101 @@
 [
  {
+  "version": "2026.12.4",
+  "date": "2026-12-03",
+  "notes": [
+   {
+    "tag": "new",
+    "en": "Reminders: OK on a programme that has not begun. Two minutes before it starts, the app tells you.",
+    "nl": "Herinneringen: OK op een programma dat nog moet beginnen. Twee minuten vooraf krijg je een seintje.",
+    "de": "Erinnerungen: OK auf einer Sendung, die noch nicht läuft. Zwei Minuten vorher sagt die App Bescheid.",
+    "fr": "Rappels : OK sur un programme à venir. Deux minutes avant, l’appli te prévient.",
+    "es": "Recordatorios: OK en un programa que aún no ha empezado. Dos minutos antes, la app te avisa.",
+    "it": "Promemoria: OK su un programma non ancora iniziato. Due minuti prima, l’app ti avvisa.",
+    "pt": "Lembretes: OK em um programa que ainda não começou. Dois minutos antes, o app avisa."
+   },
+   {
+    "tag": "new",
+    "en": "Pause and rewind live TV with the remote's pause and rewind keys, on channels with catch-up.",
+    "nl": "Live tv pauzeren en terugspoelen met de pauze- en terugspoeltoets, op zenders met terugkijken.",
+    "de": "Live-TV pausieren und zurückspulen mit den Tasten der Fernbedienung, bei Sendern mit Replay.",
+    "fr": "Mettre le direct en pause et revenir en arrière avec les touches de la télécommande, sur les chaînes avec replay.",
+    "es": "Pausa y retrocede la TV en directo con las teclas del mando, en canales con diferido.",
+    "it": "Metti in pausa e riavvolgi la diretta con i tasti del telecomando, sui canali con rivedi.",
+    "pt": "Pause e volte a TV ao vivo com as teclas do controle, em canais com rever."
+   },
+   {
+    "tag": "new",
+    "en": "Demo: try the app without a subscription, with made-up channels and an open film.",
+    "nl": "Demo: probeer de app zonder abonnement, met verzonnen zenders en een vrije film.",
+    "de": "Demo: die App ohne Abo ausprobieren, mit erfundenen Sendern und einem freien Film.",
+    "fr": "Démo : essaie l’appli sans abonnement, avec des chaînes inventées et un film libre.",
+    "es": "Demo: prueba la app sin suscripción, con canales inventados y una película libre.",
+    "it": "Demo: prova l’app senza abbonamento, con canali inventati e un film libero.",
+    "pt": "Demo: experimente o app sem assinatura, com canais inventados e um filme livre."
+   },
+   {
+    "tag": "new",
+    "en": "Spanish, Italian and Portuguese.",
+    "nl": "Spaans, Italiaans en Portugees.",
+    "de": "Spanisch, Italienisch und Portugiesisch.",
+    "fr": "Espagnol, italien et portugais.",
+    "es": "Español, italiano y portugués.",
+    "it": "Spagnolo, italiano e portoghese.",
+    "pt": "Espanhol, italiano e português."
+   },
+   {
+    "tag": "improved",
+    "en": "Watching back: ◀ ▶ skip 10 seconds, held a minute at a time.",
+    "nl": "Terugkijken: ◀ ▶ spoelen 10 seconden, ingedrukt een minuut per stap.",
+    "de": "Replay: ◀ ▶ springen 10 Sekunden, gehalten eine Minute pro Schritt.",
+    "fr": "Replay : ◀ ▶ sautent 10 secondes, maintenues une minute à la fois.",
+    "es": "En diferido: ◀ ▶ saltan 10 segundos; mantenidas, un minuto cada vez.",
+    "it": "Rivedi: ◀ ▶ saltano 10 secondi; tenuti premuti, un minuto alla volta.",
+    "pt": "Rever: ◀ ▶ pulam 10 segundos; segurando, um minuto por vez."
+   },
+   {
+    "tag": "improved",
+    "en": "The channel list scrolls evenly when you hold ▲ or ▼, and opens on your favourites.",
+    "nl": "De zenderlijst scrolt vloeiend als je ▲ of ▼ ingedrukt houdt, en opent op je favorieten.",
+    "de": "Die Senderliste scrollt gleichmäßig, wenn du ▲ oder ▼ hältst, und öffnet bei deinen Favoriten.",
+    "fr": "La liste des chaînes défile régulièrement quand tu maintiens ▲ ou ▼, et s’ouvre sur tes favoris.",
+    "es": "La lista de canales se desplaza con suavidad al mantener ▲ o ▼, y se abre en tus favoritos.",
+    "it": "L’elenco dei canali scorre in modo fluido tenendo ▲ o ▼, e si apre sui preferiti.",
+    "pt": "A lista de canais rola de forma suave ao segurar ▲ ou ▼, e abre nos favoritos."
+   },
+   {
+    "tag": "improved",
+    "en": "A channel that does not play: the message says whether it is your internet or the channel.",
+    "nl": "Zender speelt niet: de melding zegt of het aan je internet ligt of aan de zender.",
+    "de": "Sender läuft nicht: Die Meldung sagt, ob es am Internet oder am Sender liegt.",
+    "fr": "Chaîne qui ne passe pas : le message dit si cela vient d’internet ou de la chaîne.",
+    "es": "Canal que no se ve: el mensaje dice si es tu internet o el canal.",
+    "it": "Canale che non si vede: il messaggio dice se dipende da internet o dal canale.",
+    "pt": "Canal que não passa: a mensagem diz se é a internet ou o canal."
+   },
+   {
+    "tag": "improved",
+    "en": "The genre of a programme is shown when your provider's guide gives it.",
+    "nl": "Het genre van een programma staat erbij als de tv-gids van je aanbieder het meestuurt.",
+    "de": "Das Genre einer Sendung wird angezeigt, wenn das Programm deines Anbieters es liefert.",
+    "fr": "Le genre d’un programme est affiché quand le guide de ton fournisseur le donne.",
+    "es": "El género de un programa se muestra si la guía de tu proveedor lo incluye.",
+    "it": "Il genere di un programma è mostrato se la guida del fornitore lo indica.",
+    "pt": "O gênero de um programa aparece quando o guia do provedor informa."
+   },
+   {
+    "tag": "fixed",
+    "en": "Back to live after watching back no longer leaves the picture standing still.",
+    "nl": "Terug naar live na terugkijken laat het beeld niet meer stilstaan.",
+    "de": "Zurück zu live nach dem Replay lässt das Bild nicht mehr stehen.",
+    "fr": "Le retour au direct après un replay ne laisse plus l’image figée.",
+    "es": "Volver al directo tras ver en diferido ya no deja la imagen congelada.",
+    "it": "Tornare alla diretta dopo il rivedi non lascia più l’immagine ferma.",
+    "pt": "Voltar ao vivo depois de rever não deixa mais a imagem parada."
+   }
+  ]
+ },
+ {
   "version": "2026.12.3",
   "date": "2026-12-03",
   "notes": [
