@@ -59,6 +59,7 @@ object GuideLoader {
         val ids = list.mapNotNullTo(HashSet()) { e -> e.epgId.takeIf { it.isNotEmpty() } }
         val names = list.mapTo(HashSet()) { Lineup.matchKey(it.name) }
         val fresh = urls.firstNotNullOfOrNull { url ->
+            if (url == Demo.GUIDE) return@firstNotNullOfOrNull Demo.guide(now)
             runCatching {
                 Http.open(url, CONNECT_MS, READ_MS).use { input ->
                     XmlTv.parse(input, android.util.Xml.newPullParser(), ids, names, now - BACK_MS, now + AHEAD_MS, now)

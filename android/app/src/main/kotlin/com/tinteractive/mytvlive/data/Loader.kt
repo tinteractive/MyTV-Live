@@ -22,6 +22,7 @@ object Loader {
             m3u(p.url, onProgress).let { r -> if (r.epgUrls.isEmpty()) r.copy(epgUrls = listOf(Xtream(p.server, p.user, p.password).epgUrl)) else r }
         }
         Playlist.Kind.M3U -> m3u(p.url, onProgress)
+        Playlist.Kind.DEMO -> Demo.load()
     }
 
     private fun m3u(url: String, onProgress: (Int) -> Unit) = Http.reading { Http.open(url).bufferedReader(Charsets.UTF_8).use { M3u.parse(it, onProgress) } }

@@ -13,7 +13,8 @@ data class Playlist(
     /** M3U: the link from the provider. */
     val url: String = "",
 ) {
-    enum class Kind { XTREAM, M3U }
+    /** DEMO: no provider; the made-up channels of [Demo]. */
+    enum class Kind { XTREAM, M3U, DEMO }
 }
 
 /**

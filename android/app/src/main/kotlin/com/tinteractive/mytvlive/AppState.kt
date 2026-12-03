@@ -229,6 +229,12 @@ class AppState(
 
     fun add(kind: Playlist.Kind) { editingId = null; screen = Screen.Form(kind) }
 
+    /** The demo: made-up channels and a test film, to try the app without a provider. Nothing to fill in. */
+    fun addDemo() {
+        val id = editingId ?: store.playlists().firstOrNull()?.id ?: UUID.randomUUID().toString()
+        refresh(Playlist(id, com.tinteractive.mytvlive.data.Demo.NAME, Playlist.Kind.DEMO), quiet = false)
+    }
+
     /** The form differs from the subscription being changed (a new one always does). */
     private fun formChanged(kind: Playlist.Kind): Boolean {
         val p = existing() ?: return true
@@ -320,7 +326,8 @@ class AppState(
         val m3u = p.kind == Playlist.Kind.M3U
         server = if (m3u) "" else p.server; user = p.user; password = p.password; url = p.url
         openEditing(Step.SUBSCRIPTION)
-        screen = Screen.Form(p.kind)
+        // The demo has nothing to change: the choice of what to add instead.
+        screen = if (p.kind == Playlist.Kind.DEMO) Screen.Choose else Screen.Form(p.kind)
     }
 
     fun remove() {

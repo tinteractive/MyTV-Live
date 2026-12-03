@@ -57,6 +57,8 @@
     <string name="add_xtream_sub">Server, user name and password</string>
     <string name="add_m3u">M3U link</string>
     <string name="add_m3u_sub">A web address you got from your provider</string>
+    <string name="add_demo">Demo</string>
+    <string name="add_demo_sub">Try it first: made-up channels and a test film</string>
     <string name="field_server">Server</string>
     <string name="field_server_hint">For example http://example.com:8080</string>
     <string name="field_user">User name</string>

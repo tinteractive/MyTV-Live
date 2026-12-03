@@ -57,6 +57,8 @@
     <string name="add_xtream_sub">Server, gebruikersnaam en wachtwoord</string>
     <string name="add_m3u">M3U-link</string>
     <string name="add_m3u_sub">Een adres dat je van je aanbieder kreeg</string>
+    <string name="add_demo">Demo</string>
+    <string name="add_demo_sub">Eerst proberen: verzonnen zenders en een testfilm</string>
     <string name="field_server">Server</string>
     <string name="field_server_hint">Bijvoorbeeld http://example.com:8080</string>
     <string name="field_user">Gebruikersnaam</string>
