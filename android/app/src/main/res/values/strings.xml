@@ -287,7 +287,11 @@
     <string name="live_ask_stay">Keep watching back</string>
     <string name="upd_view">View</string>
     <string name="upd_later">Later</string>
-    <string name="upd_whats_new">What is new</string>
+    <string name="upd_you_have">You have version %1$s</string>
+    <string name="tag_new">New</string>
+    <string name="tag_improved">Improved</string>
+    <string name="tag_fixed">Fixed</string>
+    <string name="tag_security">Security</string>
     <string name="upd_updated">Updated to version %1$s</string>
     <string name="search_title">Search</string>
     <string name="search_field">Channel or programme</string>

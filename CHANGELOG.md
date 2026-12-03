@@ -8,6 +8,8 @@ The notes the app itself shows (in four languages) are in [tools/releases.json](
 - **Continue watching:** the card on your home screen now opens what it shows. On a channel with catch-up it names
   the programme you were watching and plays it from the start; on other channels it names the channel and opens it
   live, so a programme that ended long ago is no longer shown.
+- **Updates:** what is new is shown per version, with its date and a label for every note (New, Improved, Fixed,
+  Security), also for the versions you skipped. A check that finds a new version shows it right away.
 
 ## 2026.12.2
 

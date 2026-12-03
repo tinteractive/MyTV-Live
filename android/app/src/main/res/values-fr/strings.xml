@@ -287,7 +287,11 @@
     <string name="live_ask_stay">Continuer le replay</string>
     <string name="upd_view">Voir</string>
     <string name="upd_later">Plus tard</string>
-    <string name="upd_whats_new">Nouveautés</string>
+    <string name="upd_you_have">Tu as la version %1$s</string>
+    <string name="tag_new">Nouveau</string>
+    <string name="tag_improved">Amélioré</string>
+    <string name="tag_fixed">Corrigé</string>
+    <string name="tag_security">Sécurité</string>
     <string name="upd_updated">Mis à jour vers la version %1$s</string>
     <string name="search_title">Rechercher</string>
     <string name="search_field">Chaîne ou programme</string>

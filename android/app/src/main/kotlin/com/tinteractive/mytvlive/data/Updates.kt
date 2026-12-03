@@ -28,7 +28,13 @@ import java.net.URL
 import java.security.MessageDigest
 
 /** What update.json announces: the newest version, where its APK is, its size and SHA-256, and what is new. */
-data class Release(val version: String, val code: Long, val apkUrl: String, val size: Long, val sha256: String, val notes: String)
+data class Release(
+    val version: String, val code: Long, val apkUrl: String, val size: Long, val sha256: String,
+    /** What is new in plain text (the newest version's notes); empty when nothing is newer than what is installed. */
+    val notes: String,
+    /** The versions newer than the installed one with their notes, newest first, as JSON: see [Updates.newerVersions]. */
+    val history: String = "[]",
+)
 
 /** What the settings show about updates. */
 data class UpdateUi(
@@ -37,6 +43,8 @@ data class UpdateUi(
     val latest: String = "",
     val available: Boolean = false,
     val notes: String = "",
+    /** The newer versions and their notes: [{"version","date","notes":[{"tag","text"}]}], in the viewer's language. */
+    val history: String = "[]",
     val checkedAt: Long = 0L,
     val auto: Boolean = false,
     val phase: Phase = Phase.IDLE,
@@ -94,6 +102,7 @@ object Updates {
             latest = p.getString("version", "").orEmpty(),
             available = code > BuildConfig.VERSION_CODE && code != p.getLong("rejected", -1L) && !p.getString("url", "").isNullOrEmpty(),
             notes = p.getString("notes", "").orEmpty(),
+            history = p.getString("history", "[]").orEmpty(),
             checkedAt = p.getLong("checkedAt", 0L),
             auto = p.getBoolean("auto", false),
             phase = phase, percent = percent, problem = problem,
@@ -228,7 +237,8 @@ object Updates {
             if (release != null) {
                 prefs(app).edit().putLong("checkedAt", System.currentTimeMillis())
                     .putString("version", release.version).putLong("code", release.code).putString("url", release.apkUrl)
-                    .putLong("size", release.size).putString("sha256", release.sha256).putString("notes", release.notes).apply()
+                    .putLong("size", release.size).putString("sha256", release.sha256).putString("notes", release.notes)
+                    .putString("history", release.history).apply()
             }
             publish(app, phase = UpdateUi.Phase.IDLE, problem = if (release == null && asked) UpdateUi.Problem.OFFLINE else UpdateUi.Problem.NONE)
         }
@@ -268,9 +278,53 @@ object Updates {
         val size = json.getLong("size")
         require(size in 1..MAX_APK_BYTES) { "bad size" }
         val code = json.getLong("code")
-        val notes = json.optJSONObject("notes")?.let { n -> n.optString(lang).ifEmpty { n.optString("en") } }.orEmpty()
-        return Release(version, code, "https://github.com/$repo/releases/download/v$version/$apk", size, sha, if (code > installed) notes else "")
+        val plain = json.optJSONObject("notes")?.let { n -> n.optString(lang).ifEmpty { n.optString("en") } }.orEmpty()
+        val newer = newerVersions(json, installed, lang, version, plain)
+        val first = newer.optJSONObject(0)?.optJSONArray("notes")?.optJSONObject(0)?.optString("text").orEmpty()
+        return Release(version, code, "https://github.com/$repo/releases/download/v$version/$apk", size, sha, if (code > installed) plain.ifEmpty { first } else "",
+            newer.toString())
     }
+
+    /**
+     * The versions newer than [installed] with their notes in [lang] (else English), newest first:
+     * [{"version","date","notes":[{"tag","text"}]}]. From update.json's "releases" (each note: a tag new / improved /
+     * fixed / security and a text per language); an update.json without it gives its one version with [plain].
+     */
+    internal fun newerVersions(json: JSONObject, installed: Long, lang: String, version: String, plain: String): org.json.JSONArray {
+        val out = org.json.JSONArray()
+        val releases = json.optJSONArray("releases")
+        for (i in 0 until minOf(releases?.length() ?: 0, MAX_VERSIONS)) {
+            val r = releases?.optJSONObject(i) ?: continue
+            val v = r.optString("version")
+            val code = codeOf(v) ?: continue
+            if (code <= installed) continue
+            val notes = org.json.JSONArray()
+            val given = r.optJSONArray("notes")
+            for (j in 0 until minOf(given?.length() ?: 0, MAX_NOTES)) {
+                val n = given?.optJSONObject(j) ?: continue
+                val text = n.optString(lang).ifEmpty { n.optString("en") }.take(MAX_NOTE_CHARS)
+                if (text.isNotBlank()) notes.put(JSONObject().put("tag", n.optString("tag").takeIf { it in TAGS } ?: "improved").put("text", text))
+            }
+            if (notes.length() > 0) out.put(JSONObject().put("version", v).put("date", r.optString("date").takeIf { DATE.matches(it) }.orEmpty()).put("notes", notes))
+        }
+        if (out.length() == 0 && plain.isNotBlank() && (codeOf(version) ?: 0L) > installed) {
+            val notes = org.json.JSONArray()
+            plain.lineSequence().filter { it.isNotBlank() }.take(MAX_NOTES).forEach { notes.put(JSONObject().put("tag", "improved").put("text", it.take(MAX_NOTE_CHARS))) }
+            out.put(JSONObject().put("version", version).put("date", "").put("notes", notes))
+        }
+        return out
+    }
+
+    /** 2026.12.3 → 2026120003, as the build does; null for anything else. */
+    internal fun codeOf(version: String): Long? =
+        VERSION.matchEntire(version)?.destructured?.let { (y, m, b) -> y.toLong() * 1_000_000 + m.toLong() * 10_000 + b.toLong() }
+
+    private val VERSION = Regex("(\\d{4})\\.(\\d{1,2})\\.(\\d{1,4})")
+    private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
+    private val TAGS = setOf("new", "improved", "fixed", "security")
+    private const val MAX_VERSIONS = 20
+    private const val MAX_NOTES = 30
+    private const val MAX_NOTE_CHARS = 400
 
     // ---------------------------------------------------------------- install
 

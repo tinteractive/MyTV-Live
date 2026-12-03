@@ -287,7 +287,11 @@
     <string name="live_ask_stay">Weiter nachschauen</string>
     <string name="upd_view">Ansehen</string>
     <string name="upd_later">Später</string>
-    <string name="upd_whats_new">Was ist neu</string>
+    <string name="upd_you_have">Du hast Version %1$s</string>
+    <string name="tag_new">Neu</string>
+    <string name="tag_improved">Verbessert</string>
+    <string name="tag_fixed">Behoben</string>
+    <string name="tag_security">Sicherheit</string>
     <string name="upd_updated">Aktualisiert auf Version %1$s</string>
     <string name="search_title">Suchen</string>
     <string name="search_field">Sender oder Sendung</string>
