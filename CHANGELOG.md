@@ -15,7 +15,7 @@ The first public version.
 - Your own subscription: Xtream Codes or an M3U link, typed on the TV or on your phone with a QR code.
 - Starts on the last channel; zapping with ▲ ▼ or a channel number; reconnects by itself when a stream stops.
 - Channel list with groups, favourites, recently watched and search, with what is on now and next.
-- TV guide from seven days back to three days ahead; catch-up and "from the beginning" where the provider offers it.
+- TV guide from seven days back to three days ahead; catch-up and "from the start" where the provider offers it.
 - Sound, subtitles and picture size per channel; sharper picture subtitles.
 - Countries, your own order and your own groups, also from your phone.
 - The last channel in Continue watching on the home screen.

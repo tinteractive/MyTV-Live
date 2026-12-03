@@ -10,16 +10,20 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - The password and the link are stored encrypted on the TV.
 - Large lists are fine: tens of thousands of channels load in seconds.
 
+![Filling in the subscription, with the QR code for your phone](screenshots/subscription.png)
+
 ## Watching
 
 | Key | What it does |
 |---|---|
 | ◀ | The channel list, with search, the TV guide and the settings |
 | ▲ ▼ | The next or previous channel (the direction can be turned around) |
-| ▶ | Options: sound, subtitles, favourite, from the beginning, picture size |
+| ▶ | Options: sound, subtitles, favourite, from the start, picture size |
 | OK | What is on now and next; hold OK for more about the programme |
 | Back | The TV guide |
 | 0–9 | Type a channel number |
+
+![Watching, with the info bar: the channel, what is on now and next](screenshots/watching.png)
 
 - The app **starts on the channel you watched last**. The picture keeps playing behind the list and in a window in the
   TV guide; browsing never switches channel, only OK does.
@@ -34,12 +38,16 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - **Search** shows results while you type.
 - Hold OK (or press Menu) on a channel: favourite, switch off, organise.
 
+![The channel list with groups](screenshots/channels.png)
+
 ## TV guide and catch-up
 
 - A grid of your channels over time, from seven days back to three days ahead.
 - Jump a day, to now, or to a group.
-- Channels with **catch-up** (marked ↺) play programmes from the past, or the current programme **from the beginning**.
+- Channels with **catch-up** (marked ↺) play programmes from the past, or the current programme **from the start**.
   MyTV Live asks before it leaves a programme you are watching back.
+
+![The TV guide, with the picture in a window](screenshots/guide.png)
 
 ## Sound, subtitles and picture
 
@@ -47,6 +55,8 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - Picture subtitles (DVB) are drawn sharper, with their own thin edge.
 - Picture size: fit, fill or zoom.
 - Tunnelled playback can be switched on for TVs that play smoother with it.
+
+![Options: sound, subtitles, favourite, from the start, picture](screenshots/options.png)
 
 ## Your own order
 
