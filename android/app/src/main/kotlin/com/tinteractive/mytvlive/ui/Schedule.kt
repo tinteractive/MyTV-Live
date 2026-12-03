@@ -140,10 +140,13 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
     val now = p.start <= w.clock && w.clock < p.stop
     val past = p.stop <= w.clock
     val archive = w.canCatchUp(e, p)
+    val reminder = !now && !past && w.hasReminder(e, p)
     val onClick = {
         when {
             now -> { w.play(e, inGroup = w.group); w.overlay = Overlay.NONE }
             past && archive -> w.playArchive(e, p)
+            // Not begun yet: OK sets (or removes) a reminder.
+            !past -> w.toggleReminder(e, p)
             else -> Unit
         }
     }
@@ -159,6 +162,8 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
                     now -> untilText(p.stop - w.clock)
                     f && past && archive -> stringResource(R.string.sched_ended_ok)
                     f && past -> stringResource(R.string.guide_ended)
+                    reminder -> stringResource(R.string.remind_set)
+                    f -> stringResource(R.string.remind_ok)
                     else -> null
                 }
                 sub?.let { BasicText(it, Modifier.padding(top = 1.dp), style = T.ui(10, color = if (f) INK_SUB else T.dim), maxLines = 1) }
@@ -166,6 +171,7 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
             when {
                 now -> NowPill()
                 past && archive -> LineIcon("refresh", 14.dp, if (f) CATCH_UP_ON_WHITE else CATCH_UP)
+                reminder -> LineIcon("bell", 14.dp, if (f) INK_ON_WHITE else T.white)
             }
         }
     }

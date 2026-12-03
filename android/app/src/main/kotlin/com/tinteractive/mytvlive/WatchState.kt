@@ -162,6 +162,7 @@ class WatchState(
             liveAsk -> stayInArchive()
             m != null -> { menuFor = null; refocus = m.id }
             overlay == Overlay.SCHEDULE || overlay == Overlay.SEARCH -> overlay = Overlay.LIST
+            reminderDue != null && overlay == Overlay.NONE -> dismissReminder()
             overlay == Overlay.NONE && archive != null -> backToLive()
             overlay == Overlay.OPTIONS && optionsPage != OptionsPage.MAIN -> optionsPage = OptionsPage.MAIN
             overlay == Overlay.SETTINGS && settingsPage != SettingsPage.MAIN -> settingsPage = SettingsPage.MAIN
@@ -300,6 +301,7 @@ class WatchState(
                 while (true) {
                     delay(CLOCK_STEP_MS - System.currentTimeMillis() % CLOCK_STEP_MS)
                     clock = System.currentTimeMillis()
+                    checkReminders()
                 }
             }
         }
@@ -1038,10 +1040,62 @@ class WatchState(
     }
 
     /** OK in the grid: an earlier programme the archive has plays from there; anything else plays the channel live. */
+    // ---------------------------------------------------------------- reminders
+
+    /** Programmes the viewer wants to be told about (set with OK on a programme that has not begun). */
+    var reminders by mutableStateOf(com.tinteractive.mytvlive.data.Reminders.read(prefs.reminders))
+        private set
+
+    /** The reminder on screen now: its programme begins in a moment. OK goes to its channel, Back puts it away. */
+    var reminderDue by mutableStateOf<com.tinteractive.mytvlive.data.Reminder?>(null)
+        private set
+
+    fun hasReminder(e: Lineup.Entry, p: Programme): Boolean = com.tinteractive.mytvlive.data.Reminders.has(reminders, e.id, p.start)
+
+    fun toggleReminder(e: Lineup.Entry, p: Programme) {
+        if (p.start <= System.currentTimeMillis()) return
+        reminders = com.tinteractive.mytvlive.data.Reminders.toggle(reminders, com.tinteractive.mytvlive.data.Reminder(e.id, p.start, p.title))
+        prefs.reminders = com.tinteractive.mytvlive.data.Reminders.write(reminders)
+    }
+
+    /** The channel a reminder is for, if it is still in the list. */
+    fun reminderChannel(r: com.tinteractive.mytvlive.data.Reminder): Lineup.Entry? = byId[r.channel]
+
+    /** Every half minute: says the reminder that is due (once), and forgets the ones that were missed. */
+    private fun checkReminders() {
+        if (reminders.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val due = com.tinteractive.mytvlive.data.Reminders.due(reminders, now)?.takeIf { it.channel in byId }
+        val left = com.tinteractive.mytvlive.data.Reminders.after(reminders, due, now)
+        if (left != reminders) {
+            reminders = left
+            prefs.reminders = com.tinteractive.mytvlive.data.Reminders.write(left)
+        }
+        if (due != null) {
+            reminderDue = due
+            scope.launch {
+                delay(REMINDER_SHOWN_MS)
+                if (reminderDue == due) reminderDue = null
+            }
+        }
+    }
+
+    /** OK on the reminder: its channel, live. */
+    fun followReminder() {
+        val e = reminderDue?.let(::reminderChannel)
+        reminderDue = null
+        if (e != null) { overlay = Overlay.NONE; play(e) }
+    }
+
+    fun dismissReminder() { reminderDue = null }
+
     private fun guideOk() {
         val e = guideRows.getOrNull(guideRow) ?: return
         val p = GuideMath.programmeAt(programmesOf(e), guideAt)
-        if (p != null && p.stop <= System.currentTimeMillis() && canCatchUp(e, p)) {
+        if (p != null && p.start > System.currentTimeMillis()) {
+            // Not begun yet: OK sets (or removes) a reminder.
+            toggleReminder(e, p)
+        } else if (p != null && p.stop <= System.currentTimeMillis() && canCatchUp(e, p)) {
             playArchive(e, p)
         } else {
             play(e, inGroup = guideGroup)
@@ -1184,6 +1238,7 @@ class WatchState(
         private val DIACRITICS = Regex("\\p{Mn}+")
         private const val RECENT_SIZE = 8
         private const val CLOCK_STEP_MS = 30_000L
+        private const val REMINDER_SHOWN_MS = 60_000L
         private const val DAY_MS = 24 * 60 * 60 * 1000L
         private const val GUIDE_MAX_AGE_MS = 12 * 60 * 60 * 1000L
         /** The guide goes back a week: catch-up goes back that far at most providers. */

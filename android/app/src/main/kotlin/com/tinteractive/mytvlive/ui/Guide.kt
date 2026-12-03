@@ -204,6 +204,8 @@ private fun Toolbar(w: WatchState) {
     val e = w.guideRows.getOrNull(w.guideRow)
     val p = e?.let { GuideMath.programmeAt(w.programmesOf(it), w.guideAt) }
     val back = e != null && p != null && p.stop <= w.clock && w.canCatchUp(e, p)
+    val later = e != null && p != null && p.start > w.clock
+    val reminded = later && w.hasReminder(e!!, p!!)
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         // The day in view, then what each button does, with its colour key (most TV remotes have them); ▲ from the top
         // channel reaches the buttons too.
@@ -216,7 +218,12 @@ private fun Toolbar(w: WatchState) {
         Spacer(Modifier.weight(1f))
         KeyHints(
             listOf(
-                "OK" to stringResource(if (back) R.string.hint_watch_back else R.string.hint_watch),
+                "OK" to stringResource(when {
+                    reminded -> R.string.remind_remove
+                    later -> R.string.remind_me
+                    back -> R.string.hint_watch_back
+                    else -> R.string.hint_watch
+                }),
             ),
         )
     }
@@ -312,7 +319,8 @@ private fun GuideRow(w: WatchState, e: Lineup.Entry, focused: Boolean, start: Lo
                 val to = minOf(p.stop, end)
                 val width = (maxWidth * ((to - from) / span) - CELL_GAP).coerceAtLeast(1.dp)
                 ProgrammeCell(
-                    p, w.clock, archive = p.stop <= w.clock && w.canCatchUp(e, p), focused = p == at, roomy = width > 36.dp,
+                    p, w.clock, archive = p.stop <= w.clock && w.canCatchUp(e, p), reminder = p.start > w.clock && w.hasReminder(e, p),
+                    focused = p == at, roomy = width > 36.dp,
                     modifier = Modifier.offset(x = maxWidth * ((from - start) / span)).width(width).fillMaxHeight(),
                 )
             }
@@ -322,7 +330,7 @@ private fun GuideRow(w: WatchState, e: Lineup.Entry, focused: Boolean, start: Lo
 
 /** One programme in the grid: on now a little lighter, earlier ones dimmed (↺ where the archive has them). */
 @Composable
-private fun ProgrammeCell(p: Programme, time: Long, archive: Boolean, focused: Boolean, roomy: Boolean, modifier: Modifier) {
+private fun ProgrammeCell(p: Programme, time: Long, archive: Boolean, reminder: Boolean, focused: Boolean, roomy: Boolean, modifier: Modifier) {
     val past = p.stop <= time
     val on = !past && p.start <= time
     val bg = when {
@@ -339,6 +347,7 @@ private fun ProgrammeCell(p: Programme, time: Long, archive: Boolean, focused: B
                 BasicText(clock(p.start), style = T.ui(9, color = if (focused) INK_SUB else T.faint), maxLines = 1)
             }
             if (archive) LineIcon("refresh", 11.dp, if (focused) CATCH_UP_ON_WHITE else CATCH_UP)
+            if (reminder) LineIcon("bell", 11.dp, if (focused) INK_ON_WHITE else T.white)
         }
     }
 }
