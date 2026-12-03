@@ -3,7 +3,7 @@
 All notable changes to MyTV Live are listed here, newest first. Versions are `<year>.<month>.<build>`.
 The notes the app itself shows (in four languages) are in [tools/releases.json](tools/releases.json).
 
-## Unreleased
+## 2026.12.3
 
 - **Continue watching:** the card on your home screen now opens what it shows. On a channel with catch-up it names
   the programme you were watching and plays it from the start; on other channels it names the channel and opens it

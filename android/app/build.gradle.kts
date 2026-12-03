@@ -20,7 +20,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Version: <year>.<month>.<build>; the code follows from it (2026.11.1 -> 2026110001), always increasing.
-        val appVersion = "2026.12.2"
+        val appVersion = "2026.12.3"
         versionName = appVersion
         versionCode = appVersion.split('.').map { it.toInt() }.let { (y, m, b) -> y * 1_000_000 + m * 10_000 + b }
         // Where updates come from: "owner/repo" of the public GitHub releases; the app's own repository unless set otherwise.
