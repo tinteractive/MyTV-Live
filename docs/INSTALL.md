@@ -21,6 +21,8 @@ You need only the TV and its remote.
 MyTV Live's welcome screen takes it from there: the language, your subscription and the countries you want to see.
 The subscription is easiest from your phone: scan the QR code on the TV and fill it in there.
 
+![The welcome screen](screenshots/welcome.png)
+
 ## With a computer
 
 Handy when you set up a TV for someone else.

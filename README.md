@@ -7,7 +7,7 @@
 favourites, the TV guide and catch-up, all with the arrows and OK on your remote. No account, no ads, and no channels
 in the app: they come from your own provider.
 
-![MyTV Live](docs/screenshots/banner.png)
+![MyTV Live: the channel list over the picture, with what is on now and next](docs/screenshots/channels.png)
 
 ## What it does
 
@@ -20,7 +20,7 @@ in the app: they come from your own provider.
 - The last channel in **Continue watching** on your home screen.
 - English, Dutch, German and French.
 
-More: [docs/FEATURES.md](docs/FEATURES.md).
+More, with screenshots: [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Install
 
@@ -43,7 +43,7 @@ Works on Android TV and Google TV with Android 8.0 or newer. Developed on a Phil
 - [Problems and ideas](https://github.com/tinteractive/MyTV-Live/issues/new/choose) · [Security](SECURITY.md) ·
   [Changes](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) · [Building from source](docs/DEVELOPMENT.md) · [How it works](docs/ARCHITECTURE.md)
-- [Credits](docs/CREDITS.md): the libraries MyTV Live is built with.
+- [Credits](docs/CREDITS.md): the libraries MyTV Live is built with, and the film in the screenshots.
 - [MyTV Launcher](https://github.com/tinteractive/MyTV): the home screen MyTV Live is made to go with.
 
 ## Licence
