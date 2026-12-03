@@ -3,10 +3,12 @@
 All notable changes to MyTV Live are listed here, newest first. Versions are `<year>.<month>.<build>`.
 The notes the app itself shows (in four languages) are in [tools/releases.json](tools/releases.json).
 
-## Unreleased
+## 2026.12.2
 
 - **Updates:** after you allow MyTV Live to install apps, the update goes on by itself; you no longer have to choose
   Install a second time.
+- Screenshots in the README and the docs, made with demo content.
+- Built with Android Gradle plugin 9.5.3 and Gradle 9.9.3.
 
 ## 2026.12.1
 
