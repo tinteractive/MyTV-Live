@@ -199,12 +199,16 @@ fun ArchiveBar(w: WatchState) {
     var position by remember { mutableLongStateOf(0L) }
     LaunchedEffect(w.archiveTick) { visible = true; delay(ARCHIVE_BAR_MS); visible = w.paused }
     LaunchedEffect(p) { while (true) { position = w.position(); delay(POSITION_STEP_MS) } }
+    // A key was pressed: the new time at once, not at the next half second.
+    LaunchedEffect(w.archiveTick, w.archiveTarget) { position = w.position() }
     if (!(visible || w.paused) || w.overlay != Overlay.NONE) return
     val length = (p.stop - p.start).coerceAtLeast(1)
     val zone = ZoneId.systemDefault()
     val d = Instant.ofEpochMilli(p.start).atZone(zone).toLocalDate()
     val range = (if (d != LocalDate.now(zone)) dayName(d, short = true) + " " else "") + clock(p.start) + "–" + clock(p.stop)
-    val skip = if (w.skipMs >= 60_000L) stringResource(R.string.skip_60) else stringResource(R.string.skip_30)
+    val skip = stringResource(if (w.fineSkip) R.string.skip_10 else R.string.skip_60)
+    // While keys add up a jump, the time is where the picture will go: shown larger, so it reads as the thing changing.
+    val seeking = w.archiveTarget != null
     Box(Modifier.fillMaxSize().padding(start = SAFE_X, end = SAFE_X, bottom = 31.dp), contentAlignment = Alignment.BottomCenter) {
         Glass(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 23.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -216,15 +220,17 @@ fun ArchiveBar(w: WatchState) {
                         Modifier.padding(start = 13.dp))
                 }
                 SeekBar(position.toFloat() / length)
-                Row(Modifier.fillMaxWidth()) {
-                    BasicText(duration(position), style = T.ui(11, color = Color.White.copy(alpha = 0.7f)))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    BasicText(duration(position), style = T.ui(if (seeking) 17 else 13, FontWeight.Bold))
+                    BasicText(" / " + duration(length), Modifier.padding(start = 2.dp), style = T.ui(13, color = Color.White.copy(alpha = 0.7f)))
                     Spacer(Modifier.weight(1f))
-                    BasicText("−" + duration(length - position), style = T.ui(11, color = Color.White.copy(alpha = 0.7f)))
+                    BasicText("−" + duration(length - position), style = T.ui(13, color = Color.White.copy(alpha = 0.7f)))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     BarButton("back2", skip, focused = false)
                     BarButton(if (w.paused) "play" else "pause", stringResource(if (w.paused) R.string.archive_play else R.string.archive_pause), focused = true)
                     BarButton("fwd2", skip, focused = false, iconAfter = true)
+                    if (w.fineSkip) BasicText(stringResource(R.string.skip_hold), Modifier.padding(start = 4.dp), style = T.ui(11, color = Color.White.copy(alpha = 0.6f)), maxLines = 1)
                     Spacer(Modifier.weight(1f))
                     Row(
                         Modifier.clip(RoundedCornerShape(21.dp)).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 13.dp, vertical = 7.dp),

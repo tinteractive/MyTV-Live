@@ -172,9 +172,13 @@ private fun isOk(k: Key) = k == Key.DirectionCenter || k == Key.Enter || k == Ke
 private fun archiveKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent): Boolean? {
     val down = e.type == KeyEventType.KeyDown
     val pause = isOk(e.key) || e.key == Key.MediaPlayPause || e.key == Key.MediaPlay || e.key == Key.MediaPause
+    // A short press of Left/Right: ten seconds. Held, or the remote's rewind and forward keys: a minute a time.
+    val held = e.nativeKeyEvent.repeatCount > 0
     val skip = when (e.key) {
-        Key.DirectionLeft, Key.MediaRewind -> -w.skipMs
-        Key.DirectionRight, Key.MediaFastForward -> w.skipMs
+        Key.DirectionLeft -> -w.skipMs(held)
+        Key.DirectionRight -> w.skipMs(held)
+        Key.MediaRewind -> -w.skipMs(held = true)
+        Key.MediaFastForward -> w.skipMs(held = true)
         else -> 0L
     }
     val zap = e.key == Key.DirectionUp || e.key == Key.DirectionDown || e.key == Key.ChannelUp || e.key == Key.ChannelDown
@@ -265,17 +269,53 @@ private fun Status(w: WatchState) {
         TvPlayer.State.PLAYING -> return
         TvPlayer.State.CONNECTING -> if (w.loading) R.string.channels_loading else R.string.status_connecting
         TvPlayer.State.RECONNECTING -> R.string.status_reconnecting
-        TvPlayer.State.FAILED -> R.string.status_failed
+        TvPlayer.State.FAILED -> return NotPlaying(w)
     }
     Box(Modifier.fillMaxSize().padding(top = 58.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
         Glass(radius = 19.dp) {
             Row(Modifier.padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (w.playerState != TvPlayer.State.FAILED) Spinner()
+                Spinner()
                 BasicText(stringResource(text), Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium))
             }
         }
     }
 }
+
+/**
+ * No version of the channel plays: said in the middle of the screen, with whose side it is on (the TV has no
+ * internet, or it has and so it is the channel or the provider) and what happens next. The player keeps trying.
+ */
+@Composable
+private fun NotPlaying(w: WatchState) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Looked at again every few seconds: the network may come back while this is on screen.
+    var online by remember { mutableStateOf(true) }
+    LaunchedEffect(w.current) {
+        while (true) {
+            online = isOnline(context)
+            delay(ONLINE_CHECK_MS)
+        }
+    }
+    if (w.overlay != Overlay.NONE) return
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Glass(Modifier.width(520.dp)) {
+            Column(Modifier.padding(horizontal = 26.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                BasicText(stringResource(if (online) R.string.status_failed_title else R.string.status_offline_title), style = T.ui(17, FontWeight.Bold))
+                BasicText(stringResource(if (online) R.string.status_failed_text else R.string.status_offline_text), style = T.ui(12, color = Color.White.copy(alpha = 0.75f)))
+                KeyHints(listOf("\u25B2 \u25BC" to stringResource(R.string.status_failed_other), "\u25C0" to stringResource(R.string.hint_channels)), Modifier.padding(top = 6.dp))
+            }
+        }
+    }
+}
+
+/** The TV has a network that reaches the internet (as Android itself judges it). */
+private fun isOnline(c: android.content.Context): Boolean = runCatching {
+    val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+    caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}.getOrDefault(true)
+
+private const val ONLINE_CHECK_MS = 5_000L
 
 @Composable
 private fun Spinner() {

@@ -119,14 +119,18 @@ fun OrganiseScreen(w: WatchState, app: AppState) {
             }
         }
     }
+    // A card over what it was opened from: Settings (dimmed behind it), or the picture, which keeps playing.
+    Box(Modifier.fillMaxSize().then(if (w.overSettings) Modifier.background(SCREEN_BG) else Modifier)) {
+    if (w.overSettings) SettingsSide(channels = true)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)))
     Box(
-        Modifier.fillMaxSize().background(SCREEN_BG)
+        Modifier.fillMaxSize().padding(horizontal = SAFE_X, vertical = SAFE_Y).clip(RoundedCornerShape(28.dp)).background(TILE_DARK)
             .focusRequester(focus)
             .onKeyEvent { e -> organiseKeyEvent(o, e, ok, (list.layoutInfo.visibleItemsInfo.size - 1).coerceAtLeast(1)) }
             .focusable(),
     ) {
-        Column(Modifier.padding(start = SAFE_X, top = 33.dp, bottom = 29.dp).width(LEFT_W).fillMaxHeight()) {
-            BasicText(stringResource(R.string.org_title), Modifier.padding(start = 7.dp, bottom = 10.dp), style = T.style(32, FontWeight.Bold), maxLines = 1)
+        Column(Modifier.padding(start = CARD_PAD, top = 20.dp, bottom = 18.dp).width(LEFT_W).fillMaxHeight()) {
+            BasicText(stringResource(R.string.org_title), Modifier.padding(start = 7.dp, bottom = 10.dp), style = T.style(26, FontWeight.Bold), maxLines = 1)
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = viewList, userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 items(side) { item ->
                     when (item) {
@@ -159,7 +163,7 @@ fun OrganiseScreen(w: WatchState, app: AppState) {
             }
             w.organiseLink?.let { PhoneCard(it) }
         }
-        Column(Modifier.fillMaxSize().padding(start = SAFE_X + LEFT_W + 26.dp, end = SAFE_X, top = 33.dp, bottom = 29.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = CARD_PAD + LEFT_W + 22.dp, end = CARD_PAD, top = 20.dp, bottom = 18.dp)) {
             // One bar, as in the design: the search field, how many are chosen, the actions (dimmed while moving).
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 o.actions.forEachIndexed { i, a ->
@@ -211,6 +215,7 @@ fun OrganiseScreen(w: WatchState, app: AppState) {
         if (o.naming) NameDialog(o)
         if (o.filtering) FilterDialog(o)
     }
+    }
     LaunchedEffect(o.naming, o.filtering) {
         if (!o.naming && !o.filtering) {
             awaitFrame()
@@ -241,7 +246,8 @@ private sealed interface Side {
     data class View(val index: Int, val key: String?) : Side
 }
 
-private val LEFT_W = 290.dp
+private val LEFT_W = 270.dp
+private val CARD_PAD = 22.dp
 private val HINT = Color.White.copy(alpha = 0.62f)
 private const val ROWS_ABOVE = 3
 /** Key repeats before a held OK counts as held, for remotes that do not mark long presses. */

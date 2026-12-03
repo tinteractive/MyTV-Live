@@ -98,6 +98,9 @@ class WatchState(
     /** What was open before (the channel list under the guide, the options under Settings): Back returns to it. */
     private val openedFrom = ArrayList<Overlay>()
 
+    /** The screen on top was opened from Settings (it then shows over Settings rather than over the picture). */
+    val overSettings: Boolean get() = openedFrom.lastOrNull() == Overlay.SETTINGS
+
     /** What is open over the picture; closing it (NONE) forgets what was under it. */
     var overlay: Overlay
         get() = shownOverlay
@@ -261,7 +264,8 @@ class WatchState(
             loading = false
             Log.i(TAG, "lineup: ${entries.size} channels (${offEntries.size} off) in ${groups.size} groups, ${android.os.SystemClock.elapsedRealtime() - started} ms")
             val last = prefs.lastChannel?.let { id -> entries.firstOrNull { it.id == id } }
-            group = prefs.lastGroup?.takeIf { it in groups || it == FAVOURITES || it == RECENT }
+            // At start the list opens on the favourites when there are any; otherwise where it was last.
+            group = if (replay && favourites.any { it in byId }) FAVOURITES else prefs.lastGroup?.takeIf { it in groups || it == FAVOURITES || it == RECENT }
             loadGuide(entries)
             val wanted = openAfterLoad?.takeIf { it.channel in byId }
             openAfterLoad = null
@@ -637,26 +641,31 @@ class WatchState(
         archiveTick++
     }
 
-    /** How far Left/Right skip: 30 s where the stream can seek, else a minute (the server starts on whole minutes). */
-    val skipMs: Long get() = if (archiveSeekable) SKIP_SEEKABLE_MS else MINUTE_MS
+    /**
+     * How far one press of Left/Right skips: ten seconds where the stream can seek, a minute when the key is held
+     * (every repeat) or when the stream cannot seek (the server then starts again, on whole minutes).
+     */
+    fun skipMs(held: Boolean): Long = if (archiveSeekable && !held) SKIP_TAP_MS else MINUTE_MS
 
-    /** Forward or back by [ms] in the archive programme. */
+    /** Whether a short press skips less than a held one (the bar then says both). */
+    val fineSkip: Boolean get() = archiveSeekable
+
+    /**
+     * Forward or back by [ms] in the archive programme. The presses are added up and shown on the bar at once; the
+     * picture follows when the keys rest (a seek, or the stream started again at that point).
+     */
     fun seek(ms: Long) {
         val p = archive ?: return
         val length = p.stop - p.start
         archiveTick++
-        if (archiveSeekable) {
-            player.exo.seekTo((player.exo.currentPosition + ms).coerceIn(0, length))
-            return
-        }
-        // Not seekable: add up the presses, then start the stream again at the new point.
-        val target = ((archiveTarget ?: position()) + ms).coerceIn(0, (length - MINUTE_MS).coerceAtLeast(0))
+        val end = (length - if (archiveSeekable) SKIP_TAP_MS else MINUTE_MS).coerceAtLeast(0)
+        val target = ((archiveTarget ?: position()) + ms).coerceIn(0, end)
         archiveTarget = target
         restarting?.cancel()
         restarting = scope.launch {
-            delay(SKIP_SETTLE_MS)
+            delay(if (archiveSeekable) SEEK_SETTLE_MS else SKIP_SETTLE_MS)
             val e = archiveEntry ?: return@launch
-            startArchive(e, p, target)
+            if (archiveSeekable && target >= archiveBase) player.exo.seekTo(target - archiveBase) else startArchive(e, p, target)
             archiveTarget = null
         }
     }
@@ -1185,7 +1194,8 @@ class WatchState(
         private const val MAX_SUBTITLE_LINES = 2
         private const val MIN_SUBTITLE_MS = 3_000L
         private const val MINUTE_MS = 60_000L
-        private const val SKIP_SEEKABLE_MS = 30_000L
+        private const val SKIP_TAP_MS = 10_000L
+        private const val SEEK_SETTLE_MS = 300L
         /** Skips pressed within this time add up before the stream starts again. */
         private const val SKIP_SETTLE_MS = 800L
         private const val TAG = "MyTVLive"

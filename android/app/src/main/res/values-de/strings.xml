@@ -95,7 +95,11 @@
     <string name="channels_loading">Sender werden geladen…</string>
     <string name="status_connecting">Verbinden…</string>
     <string name="status_reconnecting">Neu verbinden…</string>
-    <string name="status_failed">Dieser Sender läuft gerade nicht; neuer Versuch folgt</string>
+    <string name="status_failed_title">Dieser Sender läuft gerade nicht</string>
+    <string name="status_failed_text">Der Fernseher hat Internet, es liegt also am Sender oder Anbieter. MyTV Live versucht es weiter.</string>
+    <string name="status_offline_title">Kein Internet</string>
+    <string name="status_offline_text">Der Fernseher ist nicht verbunden. Prüfe das Netzwerk; der Sender kommt von selbst zurück.</string>
+    <string name="status_failed_other">Anderer Sender</string>
     <string name="badge_catchup">REPLAY</string>
     <string name="group_favourites">Favoriten</string>
     <string name="group_recent">Zuletzt</string>
@@ -126,9 +130,6 @@
     <string name="day_today">Heute</string>
     <string name="day_yesterday">Gestern</string>
     <string name="day_tomorrow">Morgen</string>
-    <string name="archive_hint">OK Pause  ·  ◀ ▶ %1$s  ·  Zurück zu live</string>
-    <string name="skip_30s">30 Sekunden</string>
-    <string name="skip_minute">1 Minute</string>
     <string name="updating">Wird aktualisiert…</string>
     <string name="refresh">Aktualisieren</string>
     <string name="change">Ändern</string>
@@ -207,8 +208,9 @@
     <string name="archive_pause">Pause</string>
     <string name="archive_play">Weiter</string>
     <string name="archive_live">Zu live</string>
-    <string name="skip_30">30 s</string>
     <string name="skip_60">1 Min.</string>
+    <string name="skip_10">10 s</string>
+    <string name="skip_hold">halten: 1 Min.</string>
     <string name="set_label_playing">Wiedergabe</string>
     <string name="set_label_sound">Ton und Untertitel</string>
     <string name="set_label_control">Bedienung und Bild</string>
