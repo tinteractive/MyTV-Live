@@ -7,7 +7,7 @@ MyTV Live is built with:
   [Kotlin](https://kotlinlang.org) with kotlinx.coroutines 1.11.0, Apache-2.0.
 - QR code to the phone page: [ZXing core](https://github.com/zxing/zxing) 3.5.4, Apache-2.0.
 - AndroidX core, activity, lifecycle and profileinstaller, Apache-2.0.
-- Android toolchain: Android Gradle plugin 9.5.2, Gradle 9.9.1; static analysis by
+- Android toolchain: Android Gradle plugin 9.5.3, Gradle 9.9.3; static analysis by
   [detekt](https://detekt.dev) 1.23.8.
 - The line icons in the app are drawn for it, like the ones in MyTV Launcher.
 - The updater and the TV's own adb connection come from [MyTV Launcher](https://github.com/tinteractive/MyTV)
