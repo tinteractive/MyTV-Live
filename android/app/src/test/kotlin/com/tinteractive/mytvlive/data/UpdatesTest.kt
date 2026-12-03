@@ -53,6 +53,13 @@ class UpdatesTest {
         assertEquals("[]", Updates.parseManifest("o/r", manifest(), 2026120001L, "nl").history)
     }
 
+    @Test fun aNewMonthStartsAtBuildZeroAndIsStillNewer() {
+        assertEquals(2027010000L, Updates.codeOf("2027.01.0"))
+        assertEquals(true, Updates.codeOf("2027.01.0")!! > Updates.codeOf("2026.12.9")!!)
+        assertEquals(true, Updates.codeOf("2027.02.0")!! > Updates.codeOf("2027.01.14")!!)
+        assertEquals("2027.01.0", Updates.parseManifest("o/r", manifest(version = "2027.01.0"), 1, "en").version)
+    }
+
     @Test fun refusesWhatCouldPointElsewhereOrIsIncomplete() {
         assertThrows(IllegalArgumentException::class.java) { Updates.parseManifest("o/r", manifest(apk = "../evil.apk"), 1, "en") }
         assertThrows(IllegalArgumentException::class.java) { Updates.parseManifest("o/r", manifest(apk = "https://x.y/a.apk"), 1, "en") }
