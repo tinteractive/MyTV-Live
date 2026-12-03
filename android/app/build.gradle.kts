@@ -19,7 +19,8 @@ android {
         applicationId = "com.tinteractive.mytvlive"
         minSdk = 26
         targetSdk = 36
-        // Version: <year>.<month>.<build>; the code follows from it (2026.11.1 -> 2026110001), always increasing.
+        // Version: <year>.<month>.<build>, the month in two digits and the build counted from 0 in every month
+        // (2027.01.0, 2027.01.1, …, 2027.02.0); the code follows from it (2027.01.2 -> 2027010002), always increasing.
         val appVersion = "2026.12.3"
         versionName = appVersion
         versionCode = appVersion.split('.').map { it.toInt() }.let { (y, m, b) -> y * 1_000_000 + m * 10_000 + b }

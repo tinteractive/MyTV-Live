@@ -1,6 +1,7 @@
 # Changelog
 
-All notable changes to MyTV Live are listed here, newest first. Versions are `<year>.<month>.<build>`.
+All notable changes to MyTV Live are listed here, newest first. Versions are `<year>.<month>.<build>`: the month in
+two digits, the build counted from 0 in every month (2027.01.0, 2027.01.1, …, then 2027.02.0).
 The notes the app itself shows (in four languages) are in [tools/releases.json](tools/releases.json).
 
 ## 2026.12.3

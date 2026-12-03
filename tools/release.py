@@ -4,7 +4,8 @@
     python tools/release.py             # dist/MyTV-Live.apk, dist/update.json and dist/notes.md
     python tools/release.py --publish   # the same, then a GitHub release "v<version>" with the APK and update.json
 
-Before running: set appVersion (<year>.<month>.<build>) in android/app/build.gradle.kts, add that version at the top
+Before running: set appVersion (<year>.<month>.<build>: two digits for the month, the build counted from 0 in every
+month, so 2027.01.0, 2027.01.1, …, 2027.02.0) in android/app/build.gradle.kts, add that version at the top
 of tools/releases.json (notes per tag: new / improved / fixed / security, each in every app language) and to
 CHANGELOG.md, and build the signed release APK
 (gradlew :app:testDebugUnitTest :app:lintRelease :app:detekt :app:assembleRelease, with the signing key).
@@ -31,6 +32,14 @@ history = json.load(open(os.path.join(here, 'releases.json'), encoding='utf-8'))
 current = history[0]
 if current['version'] != version:
     sys.exit(f'tools/releases.json must start with {version}')
+# The month in two digits; the first build of a month is 0, the next one follows the last.
+if not re.fullmatch(r'\d{4}\.\d{2}\.\d{1,4}', version):
+    sys.exit(f'{version}: write the month in two digits (2027.01.0)')
+if len(history) > 1:
+    py, pm, pb = (int(x) for x in history[1]['version'].split('.'))
+    expected = pb + 1 if (py, pm) == (y, m) else 0
+    if (y, m) < (py, pm) or b != expected:
+        sys.exit(f'{version} does not follow {history[1]["version"]}: the build should be {expected}')
 TAGS = {'new': 'New', 'improved': 'Improved', 'fixed': 'Fixed', 'security': 'Security'}
 problems = [(r['version'], n.get('en', '?')[:30]) for r in history for n in r['notes']
             if n.get('tag') not in TAGS or any(not n.get(lang) for lang in LANGUAGES)]
