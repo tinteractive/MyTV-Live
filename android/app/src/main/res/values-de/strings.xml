@@ -210,6 +210,13 @@
     <string name="archive_live">Zu live</string>
     <string name="skip_60">1 Min.</string>
     <string name="skip_10">10 s</string>
+    <string name="remind_me">Erinnern</string>
+    <string name="remind_remove">Keine Erinnerung</string>
+    <string name="remind_ok">OK: erinnern, wenn es beginnt</string>
+    <string name="remind_set">Du wirst erinnert</string>
+    <string name="remind_soon">Beginnt um %1$s</string>
+    <string name="remind_begun">Hat gerade begonnen</string>
+    <string name="remind_close">Schließen</string>
     <string name="skip_hold">halten: 1 Min.</string>
     <string name="set_label_playing">Wiedergabe</string>
     <string name="set_label_sound">Ton und Untertitel</string>

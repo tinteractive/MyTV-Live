@@ -102,6 +102,11 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
                     if (isOk(e.key)) return@onKeyEvent true
                 }
                 if (w.overlay != Overlay.NONE || w.liveAsk) return@onKeyEvent false
+                // A reminder on screen: OK goes to its channel (Back puts it away); other keys do their own thing.
+                if (w.reminderDue != null && isOk(e.key)) {
+                    if (e.type == KeyEventType.KeyUp) w.followReminder()
+                    return@onKeyEvent true
+                }
                 // From the archive: OK pauses, Left/Right skip 30 s (held: on and on); the rest as when live.
                 if (w.archive != null) archiveKey(w, e)?.let { return@onKeyEvent it }
                 if (isOk(e.key)) okKey(w, e, okDown) { hold[0]?.cancel(); hold[0] = scope.launch { delay(HOLD_MS); if (okDown[0] && !okDown[1]) { okDown[1] = true; w.overlay = Overlay.INFO } } }
@@ -143,6 +148,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
         ArchiveBar(w)
         if (w.liveAsk) LiveAsk(w)
         UpdatedNote()
+        ReminderCard(w)
         when (w.overlay) {
             Overlay.LIST -> ChannelList(w)
             Overlay.SCHEDULE -> ScheduleList(w)
@@ -713,6 +719,36 @@ private fun UpdatedNote() {
 }
 
 private const val UPDATED_NOTE_MS = 8_000L
+
+/** A programme with a reminder begins in a moment: said at the top right, over whatever is on screen. */
+@Composable
+private fun ReminderCard(w: WatchState) {
+    val r = w.reminderDue ?: return
+    val e = w.reminderChannel(r) ?: return
+    val begun = w.clock >= r.start
+    Box(Modifier.fillMaxSize().padding(top = SAFE_Y + 10.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
+        Glass(Modifier.width(430.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LineIcon("bell", 14.dp, Color.White.copy(alpha = 0.75f))
+                    BasicText(if (begun) stringResource(R.string.remind_begun) else stringResource(R.string.remind_soon, clock(r.start)),
+                        Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium, Color.White.copy(alpha = 0.75f)), maxLines = 1)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ChannelTile(w.logos, e, 40.dp)
+                    Column(Modifier.padding(start = 12.dp)) {
+                        BasicText(r.title, style = T.ui(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText(e.name, style = T.ui(11, color = Color.White.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                // The keys only work on the picture: in a menu the card is just a notice.
+                if (w.overlay == Overlay.NONE) {
+                    KeyHints(listOf("OK" to stringResource(R.string.hint_watch), stringResource(R.string.key_back) to stringResource(R.string.remind_close)))
+                }
+            }
+        }
+    }
+}
 
 /** Keys and what they do, as small chips on one line ("OK Zenders  ▶ Opties"). */
 @Composable

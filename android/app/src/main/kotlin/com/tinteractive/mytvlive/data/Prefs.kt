@@ -55,6 +55,11 @@ class Prefs(context: Context) {
         set(v) { p.edit().putBoolean(KEY_TUNNELING, v).apply() }
 
     /** Channels played so far (counted up to a limit): the info bar's key hints are a memory aid for the first weeks. */
+    /** The reminders the viewer set, as [Reminders] writes them. */
+    var reminders: String?
+        get() = p.getString(KEY_REMINDERS, null)
+        set(v) { p.edit().putString(KEY_REMINDERS, v).apply() }
+
     var zaps: Int
         get() = p.getInt(KEY_ZAPS, 0)
         set(v) { p.edit().putInt(KEY_ZAPS, v).apply() }
@@ -86,7 +91,8 @@ class Prefs(context: Context) {
 
     /** After removing the subscription: its last channel, recent ones and favourites are forgotten. */
     fun forgetChannels() {
-        p.edit().remove(KEY_LAST_CHANNEL).remove(KEY_LAST_GROUP).remove(KEY_LAST_VERSIONS).remove(KEY_RECENT).remove(KEY_FAVOURITES).apply()
+        p.edit().remove(KEY_LAST_CHANNEL).remove(KEY_LAST_GROUP).remove(KEY_LAST_VERSIONS).remove(KEY_RECENT).remove(KEY_FAVOURITES).remove(KEY_REMINDERS)
+            .apply()
     }
 
     /**
@@ -119,6 +125,7 @@ class Prefs(context: Context) {
         private const val KEY_LAST_VERSIONS = "lastVersions"
         private const val KEY_LAST_CHANNEL = "lastChannel"
         private const val KEY_LAST_GROUP = "lastGroup"
+        private const val KEY_REMINDERS = "reminders"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_SETUP_DONE = "setupDone"
         private const val KEY_SETUP_STEP = "setupStep"
