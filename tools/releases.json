@@ -1,5 +1,25 @@
 [
  {
+  "version": "2026.12.3",
+  "date": "2026-12-03",
+  "notes": [
+   {
+    "tag": "improved",
+    "en": "Continue watching: the card on your home screen opens what it shows. With catch-up: the programme, from the start. Otherwise: the channel, live.",
+    "nl": "Verder kijken: de kaart op je startscherm opent wat erop staat. Met terugkijken: het programma, vanaf het begin. Anders: de zender, live.",
+    "de": "Weiterschauen: Die Karte auf dem Startbildschirm öffnet, was sie zeigt. Mit Replay: die Sendung von Anfang an. Sonst: den Sender, live.",
+    "fr": "Reprendre : la carte de l’écran d’accueil ouvre ce qu’elle affiche. Avec le replay : le programme, depuis le début. Sinon : la chaîne, en direct."
+   },
+   {
+    "tag": "improved",
+    "en": "Updates: what is new is shown per version, with a label for every change.",
+    "nl": "Updates: wat er nieuw is staat er per versie, met een label bij elke wijziging.",
+    "de": "Updates: Neuerungen werden pro Version angezeigt, mit einem Etikett für jede Änderung.",
+    "fr": "Mises à jour : les nouveautés sont affichées par version, avec une étiquette pour chaque changement."
+   }
+  ]
+ },
+ {
   "version": "2026.12.2",
   "date": "2026-12-03",
   "notes": [
