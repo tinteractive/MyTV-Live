@@ -5,6 +5,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +34,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +56,7 @@ import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Prefs
 import com.tinteractive.mytvlive.languageFor
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
@@ -267,11 +275,9 @@ private fun UpdatePage(w: WatchState, first: FocusRequester) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val u = com.tinteractive.mytvlive.data.Updates.ui
     val idle = u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.IDLE
-    BasicText(stringResource(R.string.upd_available, u.latest), Modifier.padding(start = 2.dp), style = T.style(19, FontWeight.Bold))
-    if (u.notes.isNotBlank()) {
-        PageLabel(stringResource(R.string.upd_whats_new))
-        BasicText(u.notes, Modifier.padding(horizontal = 2.dp), style = T.style(15, color = T.dim))
-    }
+    BasicText(stringResource(R.string.upd_available, u.latest), Modifier.padding(start = 2.dp), style = T.style(22, FontWeight.Bold))
+    BasicText(stringResource(R.string.upd_you_have, BuildConfig.VERSION_NAME), Modifier.padding(start = 2.dp, bottom = 4.dp), style = T.style(16, color = T.dim))
+    UpdateNotes(u.history)
     val status = when {
         u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.DOWNLOADING -> stringResource(R.string.upd_downloading, u.percent)
         u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.INSTALLING -> stringResource(R.string.upd_installing)
@@ -391,6 +397,61 @@ private fun langDisplay(tag: String): String {
     return java.util.Locale.forLanguageTag(tag).getDisplayLanguage(locale).ifEmpty { tag }.replaceFirstChar { it.titlecase(locale) }
 }
 
+/**
+ * What is new, as in MyTV Launcher: per version its number and date, then every note with a coloured tag (New,
+ * Improved, Fixed, Security). Long notes scroll with Up and Down while the buttons under them keep the focus.
+ */
+@Composable
+private fun UpdateNotes(history: String) {
+    val versions = remember(history) { runCatching { org.json.JSONArray(history) }.getOrDefault(org.json.JSONArray()) }
+    if (versions.length() == 0) return
+    val locale = LocalConfiguration.current.locales[0]
+    val scroll = rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Column(
+        Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val step = when (e.key) {
+                    Key.DirectionDown -> if (scroll.canScrollForward) NOTES_STEP else 0f
+                    Key.DirectionUp -> if (scroll.canScrollBackward) -NOTES_STEP else 0f
+                    else -> 0f
+                }
+                if (step != 0f) scope.launch { scroll.animateScrollBy(step) }
+                step != 0f
+            }
+            .verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        for (i in 0 until versions.length()) {
+            val v = versions.optJSONObject(i) ?: continue
+            val date = runCatching {
+                java.time.LocalDate.parse(v.optString("date")).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(locale))
+            }.getOrNull()
+            PageLabel(listOfNotNull(v.optString("version"), date).joinToString(" · "))
+            val notes = v.optJSONArray("notes") ?: continue
+            for (j in 0 until notes.length()) {
+                val n = notes.optJSONObject(j) ?: continue
+                val (label, color) = when (n.optString("tag")) {
+                    "new" -> R.string.tag_new to OK_GREEN
+                    "fixed" -> R.string.tag_fixed to Color(0xFFFFB340)
+                    "security" -> R.string.tag_security to Color(0xFFFF6B6B)
+                    else -> R.string.tag_improved to Color(0xFF64A8FF)
+                }
+                Row(verticalAlignment = Alignment.Top) {
+                    Box(Modifier.width(132.dp)) {
+                        BasicText(stringResource(label), Modifier.clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.22f)).padding(horizontal = 9.dp, vertical = 3.dp),
+                            style = T.style(14, FontWeight.SemiBold, color), maxLines = 1)
+                    }
+                    BasicText(n.optString("text"), Modifier.weight(1f), style = T.style(17))
+                }
+            }
+        }
+    }
+}
+
+private const val NOTES_STEP = 160f
+
 /** Updates: the state in one line; OK checks, or installs a newer version. The weekly check is a choice. */
 @Composable
 private fun UpdateRows(w: WatchState, focus: FocusRequester?) {
@@ -411,12 +472,20 @@ private fun UpdateRows(w: WatchState, focus: FocusRequester?) {
         u.supported && u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.IDLE -> stringResource(R.string.upd_check)
         else -> ""
     }
+    // A check the viewer started that finds a new version shows it right away.
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(u.phase, u.available) {
+        if (asked && u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.IDLE) {
+            asked = false
+            if (u.available) w.openSettingsPage(SettingsPage.UPDATE)
+        }
+    }
     Line("refresh", stringResource(R.string.upd_title), sub, value, focus) {
         when {
             !u.supported -> Unit
             // What is new first; installing is chosen there.
             u.available -> w.openSettingsPage(SettingsPage.UPDATE)
-            else -> com.tinteractive.mytvlive.data.Updates.check(context, asked = true)
+            else -> { asked = true; com.tinteractive.mytvlive.data.Updates.check(context, asked = true) }
         }
     }
     if (u.supported) {

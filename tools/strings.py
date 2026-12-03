@@ -364,7 +364,11 @@ S = {
 'live_ask_stay': ['Keep watching back', 'Verder terugkijken', 'Weiter nachschauen', 'Continuer le replay'],
 'upd_view': ['View', 'Bekijken', 'Ansehen', 'Voir'],
 'upd_later': ['Later', 'Later', 'Später', 'Plus tard'],
-'upd_whats_new': ['What is new', 'Wat is er nieuw', 'Was ist neu', 'Nouveautés'],
+'upd_you_have': ['You have version %1$s', 'Je hebt versie %1$s', 'Du hast Version %1$s', 'Tu as la version %1$s'],
+'tag_new': ['New', 'Nieuw', 'Neu', 'Nouveau'],
+'tag_improved': ['Improved', 'Verbeterd', 'Verbessert', 'Amélioré'],
+'tag_fixed': ['Fixed', 'Opgelost', 'Behoben', 'Corrigé'],
+'tag_security': ['Security', 'Beveiliging', 'Sicherheit', 'Sécurité'],
 'upd_updated': ['Updated to version %1$s', 'Bijgewerkt naar versie %1$s', 'Aktualisiert auf Version %1$s', 'Mis à jour vers la version %1$s'],
 # search
 'search_title': ['Search', 'Zoeken', 'Suchen', 'Rechercher'],

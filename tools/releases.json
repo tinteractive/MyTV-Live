@@ -2,21 +2,27 @@
  {
   "version": "2026.12.2",
   "date": "2026-12-03",
-  "notes": {
-   "en": "Updating: after you allow MyTV Live to install apps, the update goes on by itself.",
-   "nl": "Bijwerken: nadat je MyTV Live toestaat apps te installeren, gaat de update vanzelf verder.",
-   "de": "Aktualisieren: Nachdem du MyTV Live das Installieren erlaubt hast, läuft das Update von selbst weiter.",
-   "fr": "Mise à jour : après avoir autorisé MyTV Live à installer des applis, la mise à jour continue toute seule."
-  }
+  "notes": [
+   {
+    "tag": "improved",
+    "en": "Updating: after you allow MyTV Live to install apps, the update goes on by itself.",
+    "nl": "Bijwerken: nadat je MyTV Live toestaat apps te installeren, gaat de update vanzelf verder.",
+    "de": "Aktualisieren: Nachdem du MyTV Live das Installieren erlaubt hast, läuft das Update von selbst weiter.",
+    "fr": "Mise à jour : après avoir autorisé MyTV Live à installer des applis, la mise à jour continue toute seule."
+   }
+  ]
  },
  {
   "version": "2026.12.1",
   "date": "2026-12-02",
-  "notes": {
-   "en": "The first public version of MyTV Live.",
-   "nl": "De eerste openbare versie van MyTV Live.",
-   "de": "Die erste öffentliche Version von MyTV Live.",
-   "fr": "La première version publique de MyTV Live."
-  }
+  "notes": [
+   {
+    "tag": "new",
+    "en": "The first public version of MyTV Live.",
+    "nl": "De eerste openbare versie van MyTV Live.",
+    "de": "Die erste öffentliche Version von MyTV Live.",
+    "fr": "La première version publique de MyTV Live."
+   }
+  ]
  }
 ]

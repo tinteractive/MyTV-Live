@@ -287,7 +287,11 @@
     <string name="live_ask_stay">Verder terugkijken</string>
     <string name="upd_view">Bekijken</string>
     <string name="upd_later">Later</string>
-    <string name="upd_whats_new">Wat is er nieuw</string>
+    <string name="upd_you_have">Je hebt versie %1$s</string>
+    <string name="tag_new">Nieuw</string>
+    <string name="tag_improved">Verbeterd</string>
+    <string name="tag_fixed">Opgelost</string>
+    <string name="tag_security">Beveiliging</string>
     <string name="upd_updated">Bijgewerkt naar versie %1$s</string>
     <string name="search_title">Zoeken</string>
     <string name="search_field">Zender of programma</string>

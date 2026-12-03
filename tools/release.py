@@ -5,7 +5,8 @@
     python tools/release.py --publish   # the same, then a GitHub release "v<version>" with the APK and update.json
 
 Before running: set appVersion (<year>.<month>.<build>) in android/app/build.gradle.kts, add that version at the top
-of tools/releases.json (what is new, in every app language) and to CHANGELOG.md, and build the signed release APK
+of tools/releases.json (notes per tag: new / improved / fixed / security, each in every app language) and to
+CHANGELOG.md, and build the signed release APK
 (gradlew :app:testDebugUnitTest :app:lintRelease :app:detekt :app:assembleRelease, with the signing key).
 
 Every release has one APK with a fixed name: .../releases/latest/download/MyTV-Live.apk is always the newest (the
@@ -30,9 +31,11 @@ history = json.load(open(os.path.join(here, 'releases.json'), encoding='utf-8'))
 current = history[0]
 if current['version'] != version:
     sys.exit(f'tools/releases.json must start with {version}')
-missing = [lang for lang in LANGUAGES if not current['notes'].get(lang)]
-if missing:
-    sys.exit(f'notes missing a language: {missing}')
+TAGS = {'new': 'New', 'improved': 'Improved', 'fixed': 'Fixed', 'security': 'Security'}
+problems = [(r['version'], n.get('en', '?')[:30]) for r in history for n in r['notes']
+            if n.get('tag') not in TAGS or any(not n.get(lang) for lang in LANGUAGES)]
+if problems or not current['notes']:
+    sys.exit(f'notes without a known tag or missing a language: {problems[:3]}')
 
 apk_in = os.path.join(root, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')
 if not os.path.isfile(apk_in):
@@ -49,12 +52,20 @@ shutil.copyfile(apk_in, os.path.join(dist, f'mytvlive-{version}.apk'))      # lo
 data = open(apk_out, 'rb').read()
 if len(data) > MAX_APK_BYTES:
     sys.exit(f'APK over budget: {len(data):,} bytes')
-manifest = {'version': version, 'code': code, 'apk': APK, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'notes': current['notes']}
+# "releases": every version with its notes; the app shows the ones newer than what is installed. "notes": this
+# version's notes as plain text per language, for the versions of the app from before "releases" (up to 2026.12.2).
+plain = {lang: '\n'.join(n[lang] for n in current['notes']) for lang in LANGUAGES}
+manifest = {'version': version, 'code': code, 'apk': APK, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+            'notes': plain, 'releases': history}
 json.dump(manifest, open(os.path.join(dist, 'update.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 # The release text on GitHub is always English.
-notes = [f"MyTV Live {version} ({current.get('date', '')})", '', current['notes']['en'], '',
-         'Install: see docs/INSTALL.md in the repository. The TV app checks `update.json` of the latest release '
-         '(only when you ask, or weekly if switched on).']
+notes = [f"MyTV Live {version} ({current.get('date', '')})", '']
+for tag, head in TAGS.items():
+    items = [n['en'] for n in current['notes'] if n['tag'] == tag]
+    if items:
+        notes += [f'### {head}'] + [f'- {i}' for i in items] + ['']
+notes += ['Install: see docs/INSTALL.md in the repository. The TV app checks `update.json` of the latest release '
+          '(only when you ask, or weekly if switched on).']
 open(os.path.join(dist, 'notes.md'), 'w', encoding='utf-8').write('\n'.join(notes))
 print(f'dist/{APK}  ({len(data):,} bytes)\ndist/update.json  version {version}, code {code}')
 
