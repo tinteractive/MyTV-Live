@@ -16,7 +16,7 @@ release's own folder. dist/ also keeps a copy with the version in its name.
 """
 import hashlib, json, os, re, shutil, subprocess, sys
 
-LANGUAGES = ('en', 'nl', 'de', 'fr')
+LANGUAGES = ('en', 'nl', 'de', 'fr', 'es', 'it', 'pt')
 APK = 'MyTV-Live.apk'
 MAX_APK_BYTES = 8 * 1024 * 1024
 
@@ -41,8 +41,9 @@ if len(history) > 1:
     if (y, m) < (py, pm) or b != expected:
         sys.exit(f'{version} does not follow {history[1]["version"]}: the build should be {expected}')
 TAGS = {'new': 'New', 'improved': 'Improved', 'fixed': 'Fixed', 'security': 'Security'}
+# The newest version's notes in every language; older ones may predate a language (the app then shows English).
 problems = [(r['version'], n.get('en', '?')[:30]) for r in history for n in r['notes']
-            if n.get('tag') not in TAGS or any(not n.get(lang) for lang in LANGUAGES)]
+            if n.get('tag') not in TAGS or not n.get('en') or (r is current and any(not n.get(lang) for lang in LANGUAGES))]
 if problems or not current['notes']:
     sys.exit(f'notes without a known tag or missing a language: {problems[:3]}')
 
@@ -63,7 +64,7 @@ if len(data) > MAX_APK_BYTES:
     sys.exit(f'APK over budget: {len(data):,} bytes')
 # "releases": every version with its notes; the app shows the ones newer than what is installed. "notes": this
 # version's notes as plain text per language, for the versions of the app from before "releases" (up to 2026.12.2).
-plain = {lang: '\n'.join(n[lang] for n in current['notes']) for lang in LANGUAGES}
+plain = {lang: '\n'.join(n.get(lang) or n['en'] for n in current['notes']) for lang in LANGUAGES}
 manifest = {'version': version, 'code': code, 'apk': APK, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
             'notes': plain, 'releases': history}
 json.dump(manifest, open(os.path.join(dist, 'update.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

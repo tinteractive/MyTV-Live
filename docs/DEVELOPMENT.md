@@ -50,7 +50,8 @@ cd android
 
 ## Texts
 
-Every text the viewer sees is in the table in `tools/strings.py` (English, Dutch, German, French). Change it there and
+Every text the viewer sees is in the table in `tools/strings.py` (English, Dutch, German, French) and in one file per
+other language in `tools/strings/` (Spanish, Italian, Portuguese); every language has every text. Change it there and
 run `python tools/strings.py`, which writes the `strings.xml` files; commit both. A setting's explanation must fit on
 one line on a 1080p TV: `python tools/check_subtitles.py`.
 
@@ -68,8 +69,8 @@ tools/tv.sh key KEYCODE_DPAD_LEFT
 tools/tv.sh log
 ```
 
-To try the app you need a subscription or any M3U link; for a quick test, a list with a few public test streams is
-enough. Never put a real provider address, user name or password in an issue, a test or a commit.
+To try the app without a subscription, choose **Demo** in the welcome screen: made-up channels with a made-up guide,
+all playing one open-licence film (`data/Demo.kt`). Never put a real provider address, user name or password in an issue, a test or a commit.
 
 ## Signing and releases
 
