@@ -20,8 +20,9 @@ import java.io.FileNotFoundException
 
 /**
  * The channel last watched in Android TV's "Watch Next" row (MyTV's "Continue watching", Google TV's row): one card
- * with the channel's logo on a dark tile, its name and what is on. Opening it starts the app, which starts on the last
- * channel. One row of the app's own, updated in place; nothing else in the TV's listings is read or changed.
+ * with the channel's logo on a dark tile. What it says and what opening it does are decided by [CardRules]: the
+ * programme, from its start, on a channel with catch-up; otherwise the channel, live. One row of the app's own,
+ * updated in place; nothing else in the TV's listings is read or changed.
  */
 object WatchNextCard {
     private val WATCH_NEXT = Uri.parse("content://android.media.tv/watch_next_program")
@@ -36,23 +37,29 @@ object WatchNextCard {
     internal const val DIR = "cards"
     private const val MAX_REASON = 160
 
-    /** Puts [e] at the front of Watch Next; [now] = what is on. Blocking (disk and the TV's provider). */
-    fun publish(c: Context, e: Lineup.Entry, now: String?, logo: Bitmap?) {
+    /** Puts [e] at the front of Watch Next as [card]. Blocking (disk and the TV's provider). */
+    fun publish(c: Context, e: Lineup.Entry, card: CardRules.Card, logo: Bitmap?) {
         runCatching {
             val image = writeCard(c, e.name, logo).toString()
             val v = ContentValues().apply {
                 put("type", TYPE_CHANNEL)
                 put("watch_next_type", WATCH_NEXT_CONTINUE)
-                put("title", e.name)
-                if (now != null) put("episode_title", now) else putNull("episode_title")
+                put("title", card.title)
+                put("episode_title", card.sub)
                 put("poster_art_uri", image)
                 put("poster_art_aspect_ratio", ASPECT_16_9)
                 put("thumbnail_uri", image)
                 put("thumbnail_aspect_ratio", ASPECT_16_9)
-                put("live", 1)
+                put("live", if (card.programme == null) 1 else 0)
                 put("internal_provider_id", e.id)
                 put("last_engagement_time_utc_millis", System.currentTimeMillis())
-                c.packageManager.getLeanbackLaunchIntentForPackage(c.packageName)?.let { put("intent_uri", it.toUri(Intent.URI_INTENT_SCHEME)) }
+                c.packageManager.getLeanbackLaunchIntentForPackage(c.packageName)?.let { open ->
+                    open.putExtra(CardRules.EXTRA_CHANNEL, e.id)
+                    card.programme?.let { p ->
+                        open.putExtra(CardRules.EXTRA_START, p.start).putExtra(CardRules.EXTRA_STOP, p.stop).putExtra(CardRules.EXTRA_TITLE, p.title)
+                    }
+                    put("intent_uri", open.toUri(Intent.URI_INTENT_SCHEME))
+                }
             }
             val prefs = c.getSharedPreferences("watchnext", Context.MODE_PRIVATE)
             val row = prefs.getLong("row", -1L)

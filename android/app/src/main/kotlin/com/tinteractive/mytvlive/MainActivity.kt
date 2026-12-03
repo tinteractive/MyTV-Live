@@ -2,6 +2,7 @@
 package com.tinteractive.mytvlive
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -61,6 +62,8 @@ class MainActivity : ComponentActivity() {
             },
             dropGuide = { p -> com.tinteractive.mytvlive.data.GuideLoader.drop(store, p.id) },
         )
+        // Started from a "Continue watching" card (not again when the screen is rebuilt, as after a language change).
+        if (savedInstanceState == null) pendingOpen = openRequest(intent)
         player = TvPlayer(this, onState = { watch?.playerState = it }, onVideoSize = { watch?.videoAspect = it })
         player.onTracks = { sound, subtitles -> watch?.let { it.soundTracks = sound; it.subtitleTracks = subtitles } }
         player.onCues = { c -> watch?.onCues(c) }
@@ -100,7 +103,11 @@ class MainActivity : ComponentActivity() {
                     if (w == null || w.playlist != p) {
                         // Another subscription, or the same one changed (an M3U link turned into Xtream): a fresh watch state.
                         w?.close()
-                        watch = WatchState(Store(applicationContext), Prefs(applicationContext), p, lifecycleScope, player, logos).also { it.load() }
+                        watch = WatchState(Store(applicationContext), Prefs(applicationContext), p, lifecycleScope, player, logos).also {
+                            it.openAfterLoad = pendingOpen
+                            pendingOpen = null
+                            it.load()
+                        }
                     } else if (back) {
                         // Back from choosing countries: the channel list again, the picture goes on.
                         w.load(replay = false)
@@ -113,7 +120,7 @@ class MainActivity : ComponentActivity() {
         }
         // The channel watched for a while goes to the front of the TV's "Continue watching" (MyTV, Google TV).
         lifecycleScope.launch {
-            snapshotFlow { watch?.current }.collectLatest { e ->
+            snapshotFlow { watch?.current to watch?.archive }.collectLatest { (e, _) ->
                 if (e != null) {
                     delay(WATCH_NEXT_AFTER_MS)
                     publishWatchNext(e)
@@ -156,6 +163,24 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         com.tinteractive.mytvlive.data.Updates.onResume(applicationContext)
+    }
+
+    /** A "Continue watching" card opened while the app was already running. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val o = openRequest(intent) ?: return
+        val w = watch
+        if (w != null && !state.setup) w.open(o) else pendingOpen = o
+    }
+
+    private var pendingOpen: com.tinteractive.mytvlive.data.CardRules.Open? = null
+
+    private fun openRequest(i: Intent?): com.tinteractive.mytvlive.data.CardRules.Open? {
+        i ?: return null
+        val r = com.tinteractive.mytvlive.data.CardRules
+        return runCatching {
+            r.open(i.getStringExtra(r.EXTRA_CHANNEL), i.getLongExtra(r.EXTRA_START, 0L), i.getLongExtra(r.EXTRA_STOP, 0L), i.getStringExtra(r.EXTRA_TITLE), System.currentTimeMillis())
+        }.getOrNull()
     }
 
     override fun onStart() {
@@ -202,10 +227,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun publishWatchNext(e: com.tinteractive.mytvlive.data.Lineup.Entry) {
-        val now = watch?.nowAndNext(e)?.first?.title
+        val w = watch ?: return
+        // Watching back: that programme. Otherwise what is on now.
+        val programme = w.archive?.takeIf { w.current == e } ?: w.nowAndNext(e).first
+        val card = com.tinteractive.mytvlive.data.CardRules.card(e.name, programme, programme != null && w.canCatchUp(e, programme), getString(R.string.card_live))
         val logo = if (e.logo.isEmpty()) null else logos.cached(e.logo) ?: logos.load(e.logo)
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.tinteractive.mytvlive.data.WatchNextCard.publish(applicationContext, e, now, logo)
+            com.tinteractive.mytvlive.data.WatchNextCard.publish(applicationContext, e, card, logo)
         }
     }
 

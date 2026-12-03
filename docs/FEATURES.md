@@ -65,8 +65,9 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 
 ## With your home screen
 
-- The last channel appears in **Continue watching** (Android TV's Watch Next row, also in
-  [MyTV Launcher](https://github.com/tinteractive/MyTV)); opening it starts on that channel.
+- What you watched last appears in **Continue watching** (Android TV's Watch Next row, also in
+  [MyTV Launcher](https://github.com/tinteractive/MyTV)). On a channel with catch-up the card names the programme and
+  plays it from the start; on other channels it names the channel and opens it live.
 
 ## Updates
 
