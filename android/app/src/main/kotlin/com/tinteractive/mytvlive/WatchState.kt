@@ -225,7 +225,9 @@ class WatchState(
         player.onArchiveEnd = { backToLive() }
         loadServerZone()
         // The last channel plays at once; the channel list is put together meanwhile (a large list takes seconds).
-        if (replay) prefs.lastVersions?.let { versions -> player.play(versions.map(::urlOf)) }
+        // Not when a "Continue watching" card asked for something else: that plays once the channels are known.
+        val quick = replay && openAfterLoad == null
+        if (quick) prefs.lastVersions?.let { versions -> player.play(versions.map(::urlOf)) }
         val started = android.os.SystemClock.elapsedRealtime()
         scope.launch {
             // From disk only the first time: later loads (a refresh, another quality) keep the arrangement in memory,
@@ -261,9 +263,12 @@ class WatchState(
             val last = prefs.lastChannel?.let { id -> entries.firstOrNull { it.id == id } }
             group = prefs.lastGroup?.takeIf { it in groups || it == FAVOURITES || it == RECENT }
             loadGuide(entries)
+            val wanted = openAfterLoad?.takeIf { it.channel in byId }
+            openAfterLoad = null
             when {
+                wanted != null -> open(wanted)
                 // Already playing from the quick start: only show what it is.
-                replay && last != null && prefs.lastVersions != null -> {
+                quick && last != null && prefs.lastVersions != null -> {
                     current = last
                     if (recent.firstOrNull() != last.id) { recent = (listOf(last.id) + (recent - last.id)).take(RECENT_SIZE); prefs.recent = recent }
                     showInfo()
@@ -555,6 +560,26 @@ class WatchState(
         val cu = e.catchUp ?: return false
         val days = if (cu.days > 0) cu.days else CATCH_UP_DEFAULT_DAYS
         return p.start < clock && clock - p.start < days * DAY_MS
+    }
+
+    /** What a "Continue watching" card asked for while the channels were still being read. */
+    var openAfterLoad: com.tinteractive.mytvlive.data.CardRules.Open? = null
+
+    /**
+     * A "Continue watching" card was opened: its channel, and its programme from the start when that can still be
+     * watched from the archive; otherwise the channel live. A channel that is gone changes nothing.
+     */
+    fun open(o: com.tinteractive.mytvlive.data.CardRules.Open) {
+        if (loading) { openAfterLoad = o; return }
+        val e = byId[o.channel]
+        val p = o.programme
+        Log.i(TAG, "card opened: channel ${if (e != null) "found" else "gone"}, ${if (p != null) "a programme" else "live"}")
+        if (e == null) return
+        when {
+            p != null && canCatchUp(e, p) -> if (archive != p || current != e) playArchive(e, p)
+            e != current || archive != null || playerState == TvPlayer.State.FAILED -> play(e)
+            else -> showInfo()
+        }
     }
 
     /** Plays [p] of [e] from the archive (also the programme on now, from its start). */

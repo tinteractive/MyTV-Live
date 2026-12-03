@@ -333,6 +333,7 @@ S = {
 'zap_higher': ['▲ next · ▼ previous', '▲ volgende · ▼ vorige', '▲ nächster · ▼ vorheriger', '▲ suivante · ▼ précédente'],
 'picture_zoom': ['Zoom', 'Ingezoomd', 'Gezoomt', 'Zoom'],
 'hint_info': ['Info', 'Info', 'Info', 'Infos'],
+'card_live': ['Live', 'Live', 'Live', 'En direct'],
 'hint_watch_back': ['Watch back', 'Terugkijken', 'Nachschauen', 'Revoir'],
 'key_menu': ['Menu', 'Menu', 'Menü', 'Menu'],
 'guide_menu_hint': ['Day and group', 'Dag en groep', 'Tag und Gruppe', 'Jour et groupe'],

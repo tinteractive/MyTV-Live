@@ -261,6 +261,7 @@
     <string name="zap_higher">▲ suivante · ▼ précédente</string>
     <string name="picture_zoom">Zoom</string>
     <string name="hint_info">Infos</string>
+    <string name="card_live">En direct</string>
     <string name="hint_watch_back">Revoir</string>
     <string name="key_menu">Menu</string>
     <string name="guide_menu_hint">Jour et groupe</string>
