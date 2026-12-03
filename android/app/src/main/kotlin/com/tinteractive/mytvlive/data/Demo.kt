@@ -39,6 +39,7 @@ object Demo {
         "Music" to listOf("Live from the Hall", "Vinyl Hour", "Acoustic Sessions", "New Voices", "Late Night Jazz"),
     )
     private val LENGTHS = longArrayOf(30, 45, 60, 90, 30, 60)
+    private val GENRES = mapOf("News" to "News", "Films" to "Film", "Nature" to "Nature", "Sport" to "Sport", "Kids" to "Children", "Music" to "Music")
 
     private fun idOf(name: String) = "demo." + name.lowercase().filter { it.isLetterOrDigit() }
 
@@ -65,7 +66,7 @@ object Demo {
             var n = (s.name.hashCode().toLong() and 0x7fffffff) + first / DAY_MS
             while (t < end) {
                 val length = LENGTHS[(n % LENGTHS.size).toInt()] * 60_000L
-                list += Programme(t, t + length, shows[(n % shows.size).toInt()], ABOUT)
+                list += Programme(t, t + length, shows[(n % shows.size).toInt()], ABOUT, GENRES.getValue(s.group))
                 t += length
                 n = (n * 1_103_515_245L + 12_345L) and 0x7fffffff
             }

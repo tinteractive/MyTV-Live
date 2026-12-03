@@ -186,7 +186,7 @@ private fun Details(w: WatchState, modifier: Modifier) {
                 else -> stringResource(R.string.guide_later)
             }
             val time = p?.let { dayName(Instant.ofEpochMilli(it.start).atZone(ZoneId.systemDefault()).toLocalDate()) + "  " + clock(it.start) + "–" + clock(it.stop) }
-            BasicText(listOfNotNull(e.name, time, state).joinToString("  ·  ").uppercase(locale),
+            BasicText(listOfNotNull(e.name, time, state, p?.genre?.takeIf { it.isNotEmpty() }).joinToString("  ·  ").uppercase(locale),
                 style = T.ui(11, color = T.faint).copy(letterSpacing = 0.6.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(p?.title ?: stringResource(R.string.guide_no_programmes), Modifier.padding(top = 4.dp),
                 style = T.ui(24, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)

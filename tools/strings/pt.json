@@ -367,6 +367,7 @@
   "err_login": "O nome de usuário ou a senha não foram aceitos.",
   "err_expired": "Esta assinatura expirou. Renove com o seu provedor.",
   "err_not_playlist": "Este endereço não traz uma lista de canais. Verifique se é o link M3U do seu provedor.",
-  "err_empty": "A lista está vazia: não há canais ao vivo nela."
+  "err_empty": "A lista está vazia: não há canais ao vivo nela.",
+  "live_no_pause": "Pausar e voltar só funciona em canais com rever (↺)"
  }
 }

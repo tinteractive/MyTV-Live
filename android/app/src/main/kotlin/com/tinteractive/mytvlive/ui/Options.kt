@@ -237,7 +237,8 @@ fun ProgrammeInfo(w: WatchState) {
                     BasicText(stringResource(R.string.info_none), Modifier.padding(top = 14.dp), style = T.style(20, color = T.dim))
                 } else {
                     BasicText(now.title, Modifier.padding(top = 14.dp), style = T.style(30, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    BasicText("${clock(now.start)} – ${clock(now.stop)}", Modifier.padding(top = 6.dp), style = T.style(17, FontWeight.Medium, T.dim))
+                    BasicText(listOf("${clock(now.start)} – ${clock(now.stop)}", now.genre).filter { it.isNotEmpty() }.joinToString("  ·  "),
+                        Modifier.padding(top = 6.dp), style = T.style(17, FontWeight.Medium, T.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Progress(now, w.clock, Modifier.padding(top = 10.dp).width(520.dp))
                     if (now.desc.isNotEmpty()) {
                         BasicText(now.desc, Modifier.padding(top = 14.dp).width(1100.dp), style = T.style(17, color = T.dim), maxLines = 5, overflow = TextOverflow.Ellipsis)

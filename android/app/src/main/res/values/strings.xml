@@ -219,6 +219,7 @@
     <string name="remind_soon">Begins at %1$s</string>
     <string name="remind_begun">Has just begun</string>
     <string name="remind_close">Close</string>
+    <string name="live_no_pause">Pausing and rewinding only works on channels with catch-up (↺)</string>
     <string name="skip_hold">hold: 1 min</string>
     <string name="set_label_playing">Playing</string>
     <string name="set_label_sound">Sound and subtitles</string>

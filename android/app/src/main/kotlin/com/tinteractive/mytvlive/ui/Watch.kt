@@ -11,6 +11,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusGroup
@@ -149,6 +151,13 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
         if (w.liveAsk) LiveAsk(w)
         UpdatedNote()
         ReminderCard(w)
+        if (w.noPauseNote && w.overlay == Overlay.NONE) {
+            Box(Modifier.fillMaxSize().padding(top = 58.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
+                Glass(radius = 19.dp) {
+                    BasicText(stringResource(R.string.live_no_pause), Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = T.ui(11, FontWeight.Medium))
+                }
+            }
+        }
         when (w.overlay) {
             Overlay.LIST -> ChannelList(w)
             Overlay.SCHEDULE -> ScheduleList(w)
@@ -241,6 +250,9 @@ private fun watchKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent): 
         digit != null -> if (first) w.digit(digit)
         e.key == Key.DirectionRight -> if (first) w.openOptions()
         e.key == Key.Info -> if (first) w.overlay = Overlay.INFO
+        // The remote's pause and rewind keys on live TV: into the archive of what is on (channels with catch-up).
+        e.key == Key.MediaPause || e.key == Key.MediaPlayPause -> if (first) w.rewindLive(pause = true)
+        e.key == Key.MediaRewind -> if (first) w.rewindLive(pause = false)
         else -> return false
     }
     return true
@@ -322,6 +334,8 @@ private fun isOnline(c: android.content.Context): Boolean = runCatching {
 }.getOrDefault(true)
 
 private const val ONLINE_CHECK_MS = 5_000L
+private const val FOCUS_GUARD_MS = 400L
+private const val FOCUS_TRIES = 12
 
 @Composable
 private fun Spinner() {
@@ -477,7 +491,18 @@ internal fun groupLabel(w: WatchState, g: String?): String = when (g) {
  */
 @Composable
 private fun ChannelList(w: WatchState) {
-    var shown by remember { mutableStateOf(w.group) }
+    // The group the list was on, unless it is gone (the favourites when the last one was removed, a group switched
+    // off): then all channels. Decided before anything is drawn: the list opens on the channel playing in that group.
+    var shown by remember {
+        val g = w.group
+        val there = when (g) {
+            null -> true
+            WatchState.FAVOURITES -> w.favourites.isNotEmpty()
+            WatchState.RECENT -> w.recent.isNotEmpty()
+            else -> g in w.groups
+        }
+        mutableStateOf(if (there) g else null)
+    }
     val channels = remember(shown, w.entries, w.favourites, w.recent, w.arrangement) { w.channelsIn(shown) }
     val counts = remember(w.entries, w.favourites, w.recent, w.arrangement) { w.groupCounts() }
     val listState = rememberLazyListState()
@@ -487,12 +512,50 @@ private fun ChannelList(w: WatchState) {
     fun focusOf(e: Lineup.Entry) = rowFocus.getOrPut(e.id) { FocusRequester() }
     val groupFocus = remember { FocusRequester() }
     val nf = remember { java.text.NumberFormat.getIntegerInstance() }
+    // The channel row the keys are on, how often they moved it, and whether the focus still has to catch up.
+    var cursor by remember(shown) { mutableIntStateOf(-1) }
+    var moves by remember { mutableIntStateOf(0) }
+    val moving = remember { booleanArrayOf(false) }
+    // The row that has the focus (told by the rows themselves), to know whether a request for it arrived.
+    var focusedId by remember { mutableStateOf<String?>(null) }
+    // Puts the focus on a channel's row: asked again for a few frames, because a row that just scrolled into view is
+    // not there yet on a slow TV (asking once left the focus nowhere, and no key but Back worked).
+    suspend fun focusRow(e: Lineup.Entry): Boolean {
+        repeat(FOCUS_TRIES) {
+            runCatching { focusOf(e).requestFocus() }
+            if (focusedId == e.id) return true
+            awaitFrame()
+        }
+        return focusedId == e.id
+    }
+    LaunchedEffect(moves) {
+        if (moves == 0) return@LaunchedEffect
+        moving[0] = true
+        listState.keepInView(cursor)
+        channels.getOrNull(cursor)?.let { focusRow(it) }
+        moving[0] = false
+    }
     // The groups column: Favourites and Recent (when they have channels), All channels, the groups.
     val groups: List<String?> = listOfNotNull(
         WatchState.FAVOURITES.takeIf { w.favourites.isNotEmpty() }, WatchState.RECENT.takeIf { w.recent.isNotEmpty() },
     ) + listOf(null) + w.groups
+    // The group shown is gone (the last favourite removed, a group switched off): all channels instead.
+    LaunchedEffect(groups) { if (shown !in groups) shown = null }
+    // Whether the focus is somewhere in the list. When it is nowhere (the list opened on a group without the channel
+    // playing, or the row in focus went away: a favourite removed), no key but Back would do anything.
+    var inside by remember { mutableStateOf(true) }
+    LaunchedEffect(inside, channels, w.menuFor) {
+        if (inside || w.menuFor != null) return@LaunchedEffect
+        // A moment: the focus is often on its way (the list opening, a menu closing).
+        delay(FOCUS_GUARD_MS)
+        if (inside) return@LaunchedEffect
+        // The row the keys were on, else the channel playing, else the first of the group; without channels, the group.
+        val e = channels.getOrNull(cursor) ?: w.current?.takeIf { it in channels } ?: channels.firstOrNull()
+        if (e != null) listState.keepInView(channels.indexOf(e))
+        if (e == null || !focusRow(e)) runCatching { groupFocus.requestFocus() }
+    }
     Box(Modifier.fillMaxSize().padding(start = SAFE_X, top = 29.dp, bottom = 29.dp)) {
-        Glass(Modifier.width(LIST_W).fillMaxHeight()) {
+        Glass(Modifier.width(LIST_W).fillMaxHeight().onFocusChanged { inside = it.hasFocus }) {
             Row(Modifier.fillMaxSize().padding(15.dp)) {
                 // Coming in from the channels, the focus goes to the group they belong to (not the row at that height).
                 LazyColumn(
@@ -534,9 +597,34 @@ private fun ChannelList(w: WatchState) {
                         // The time in the panel (top right of the screen is where channels put their logo).
                         BasicText(clock(w.clock), Modifier.padding(start = 16.dp), style = T.ui(14, FontWeight.Medium), maxLines = 1)
                     }
-                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        items(channels, key = { it.id }) { e ->
-                            ChannelRow(w, e, focusOf(e), onMenu = { w.menuFor = e }) {
+                    // Up and Down are counted here and the focus follows: left to itself, a held key outruns the list
+                    // (rows are made as they scroll in), so the focus stutters and stops where no row is ready yet.
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { k ->
+                            val step = when (k.key) {
+                                Key.DirectionUp -> -1
+                                Key.DirectionDown -> 1
+                                else -> return@onPreviewKeyEvent false
+                            }
+                            if (k.type == KeyEventType.KeyDown && channels.isNotEmpty()) {
+                                val from = if (cursor in channels.indices) cursor else listState.firstVisibleItemIndex
+                                val to = (from + step).coerceIn(0, channels.lastIndex)
+                                if (to != from) { cursor = to; moves++ }
+                            }
+                            true
+                        },
+                        state = listState, userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        itemsIndexed(channels, key = { _, e -> e.id }) { i, e ->
+                            val onFocus = { has: Boolean ->
+                                if (has) {
+                                    focusedId = e.id
+                                    if (!moving[0]) cursor = i
+                                } else if (focusedId == e.id) {
+                                    focusedId = null
+                                }
+                            }
+                            ChannelRow(w, e, focusOf(e), onFocus, onMenu = { w.menuFor = e }) {
                                 w.play(e, inGroup = shown)
                                 w.overlay = Overlay.NONE
                             }
@@ -568,7 +656,12 @@ private fun ChannelList(w: WatchState) {
         if (i >= 0) {
             listState.scrollToItem((i - ROWS_ABOVE).coerceAtLeast(0))
             awaitFrame()
-            w.current?.let { runCatching { focusOf(it).requestFocus() } }
+            w.current?.let { focusRow(it) }
+        } else {
+            // The channel playing is not in this group: the first channel of the group (or the group itself).
+            awaitFrame()
+            val top = channels.firstOrNull()
+            if (top == null || !focusRow(top)) runCatching { groupFocus.requestFocus() }
         }
     }
 }
@@ -642,9 +735,9 @@ private fun GroupRow(
 
 /** A channel: number, logo, name, what is on now with how far along it is, and what comes next (with its time). */
 @Composable
-private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, onMenu: () -> Unit, onClick: () -> Unit) {
+private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, onFocus: (Boolean) -> Unit = {}, onMenu: () -> Unit, onClick: () -> Unit) {
     // Right: this channel's programmes (earlier ones from the archive).
-    FocusRow(onClick, Modifier.fillMaxWidth().onKeyEvent { k ->
+    FocusRow(onClick, Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) }.onKeyEvent { k ->
         if (k.key == Key.DirectionRight && k.type == KeyEventType.KeyDown) { w.openSchedule(e); true } else false
     }, radius = 12.dp, focusRequester = focus, idle = Color.Transparent, onLongClick = onMenu) { f ->
         val (now, next) = w.nowAndNext(e)

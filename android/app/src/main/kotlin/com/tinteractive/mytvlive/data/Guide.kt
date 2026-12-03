@@ -8,7 +8,8 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /** One programme: times in epoch millis. */
-data class Programme(val start: Long, val stop: Long, val title: String, val desc: String = "")
+/** [genre]: the guide's first category for the programme ("Film", "Sport"), when it gives one. */
+data class Programme(val start: Long, val stop: Long, val title: String, val desc: String = "", val genre: String = "")
 
 /**
  * The TV guide for the channels shown: programmes per guide channel id, and the guide's channel names (as
@@ -35,24 +36,27 @@ class Guide(val byChannel: Map<String, List<Programme>>, val idByName: Map<Strin
         d.writeInt(byChannel.size)
         byChannel.forEach { (id, list) ->
             d.writeUTF(id); d.writeInt(list.size)
-            list.forEach { p -> d.writeLong(p.start); d.writeLong(p.stop); d.writeUTF(p.title); d.writeUTF(p.desc) }
+            list.forEach { p -> d.writeLong(p.start); d.writeLong(p.stop); d.writeUTF(p.title); d.writeUTF(p.desc); d.writeUTF(p.genre) }
         }
         d.flush()
     }
 
     companion object {
-        private const val VERSION = 1
+        /** 2: with the genre. A guide kept by an earlier version (1) is still read, without genres. */
+        private const val VERSION = 2
+        private const val WITHOUT_GENRE = 1
 
         fun read(input: InputStream): Guide? {
             val d = DataInputStream(input)
-            if (d.readInt() != VERSION) return null
+            val version = d.readInt()
+            if (version != VERSION && version != WITHOUT_GENRE) return null
             val at = d.readLong()
             val names = HashMap<String, String>()
             repeat(d.readInt()) { names[d.readUTF()] = d.readUTF() }
             val by = HashMap<String, List<Programme>>()
             repeat(d.readInt()) {
                 val id = d.readUTF()
-                by[id] = List(d.readInt()) { Programme(d.readLong(), d.readLong(), d.readUTF(), d.readUTF()) }
+                by[id] = List(d.readInt()) { Programme(d.readLong(), d.readLong(), d.readUTF(), d.readUTF(), if (version == VERSION) d.readUTF() else "") }
             }
             return Guide(by, names, at)
         }
@@ -65,6 +69,7 @@ class Guide(val byChannel: Map<String, List<Programme>>, val idByName: Map<Strin
  */
 object XmlTv {
     private const val MAX_DESC = 600
+    private const val MAX_GENRE = 40
 
     fun parse(input: InputStream, parser: XmlPullParser, wantedIds: Set<String>, wantedNames: Set<String>, from: Long, to: Long, now: Long): Guide {
         parser.setInput(input, null)
@@ -79,6 +84,7 @@ object XmlTv {
         var stop = 0L
         var title = ""
         var desc = ""
+        var genre = ""
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.START_TAG) {
@@ -93,15 +99,16 @@ object XmlTv {
                         start = time(parser.getAttributeValue(null, "start"))
                         stop = time(parser.getAttributeValue(null, "stop"))
                         progChannel = id.takeIf { (it in wantedIds || it in matchedIds) && stop > from && start < to && start > 0 }
-                        title = ""; desc = ""
+                        title = ""; desc = ""; genre = ""
                     }
                     "title" -> if (progChannel != null && title.isEmpty()) title = parser.nextText().trim()
                     "desc" -> if (progChannel != null && desc.isEmpty()) desc = parser.nextText().trim().take(MAX_DESC)
+                    "category" -> if (progChannel != null && genre.isEmpty()) genre = parser.nextText().trim().take(MAX_GENRE)
                 }
             } else if (event == XmlPullParser.END_TAG) {
                 when (parser.name) {
                     "channel" -> channelId = null
-                    "programme" -> progChannel?.let { id -> byChannel.getOrPut(id) { ArrayList() } += Programme(start, if (stop > start) stop else start, title, desc) }
+                    "programme" -> progChannel?.let { id -> byChannel.getOrPut(id) { ArrayList() } += Programme(start, if (stop > start) stop else start, title, desc, genre) }
                 }
             }
             event = parser.next()
