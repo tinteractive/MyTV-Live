@@ -65,7 +65,7 @@ android {
     androidResources {
         // Only the app's own languages (libraries ship dozens more, which would half-translate other languages).
         // Resource-folder names, one per values-* folder with texts (LanguagesTest checks they match).
-        localeFilters += listOf("en", "nl", "de", "fr")
+        localeFilters += listOf("en", "nl", "de", "fr", "es", "it", "pt")
     }
 }
 

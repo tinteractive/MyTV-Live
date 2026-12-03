@@ -266,10 +266,16 @@ private fun Language(state: AppState, onLanguage: (String?) -> Unit) {
     val tv = LANGUAGE_NAMES[com.tinteractive.mytvlive.languageFor(Prefs.systemLocale())] ?: LANGUAGE_NAMES.getValue("en")
     val current = state.language
     val first = firstFocus(Step.LANGUAGE)
-    Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // "Same as the TV" on its own row, then the languages in two columns (seven would not fit under each other).
+    Column(Modifier.width(760.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OptionRow(stringResource(R.string.language_auto, tv), current == null, { onLanguage(null) }, if (current == null) first else null)
-        LANGUAGES.forEach { tag ->
-            OptionRow(LANGUAGE_NAMES.getValue(tag), current == tag, { onLanguage(tag) }, if (current == tag) first else null)
+        LANGUAGES.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { tag ->
+                    Box(Modifier.weight(1f)) { OptionRow(LANGUAGE_NAMES.getValue(tag), current == tag, { onLanguage(tag) }, if (current == tag) first else null) }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

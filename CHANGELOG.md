@@ -2,7 +2,21 @@
 
 All notable changes to MyTV Live are listed here, newest first. Versions are `<year>.<month>.<build>`: the month in
 two digits, the build counted from 0 in every month (2027.01.0, 2027.01.1, …, then 2027.02.0).
-The notes the app itself shows (in four languages) are in [tools/releases.json](tools/releases.json).
+The notes the app itself shows (in every app language) are in [tools/releases.json](tools/releases.json).
+
+## Unreleased
+
+- **Reminders:** OK on a programme that has not begun (TV guide, a channel's programmes) sets a reminder. Two minutes
+  before it begins the app says so, and OK goes to that channel. Reminders work while the app is open.
+- **Watching back:** a short press of ◀ ▶ now skips 10 seconds; hold the key, or use the remote's rewind and forward
+  keys, for a minute a time. The bar shows where you are going while you skip. (Channels whose archive cannot seek
+  keep skipping a minute.)
+- **A channel that does not play:** the message now says whether the TV has no internet or the channel itself is the
+  problem, and what you can do.
+- **Channel list:** opens on your favourites at start-up when you have any.
+- **Organise channels:** a card over Settings (or the picture) instead of a screen of its own.
+- **Demo:** try the app without a subscription: made-up channels with a guide and catch-up, playing an open film.
+- **Languages:** Spanish, Italian and Portuguese.
 
 ## 2026.12.3
 

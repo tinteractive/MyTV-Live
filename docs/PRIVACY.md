@@ -10,6 +10,8 @@ every permission with what it is used for. The source code is here to check ever
   use plain http for this; MyTV Live uses https wherever your provider's address does.
 - **Updates:** only when you check (or weekly, if you switch that on), from GitHub: one small file that says which
   version is newest, and the new version itself when you choose Install.
+- **The demo** (only if you choose it): no provider is involved; playing a demo channel fetches one open-licence test
+  film from test-streams.mux.dev.
 
 That is all. MyTV Live does not know what you watch and sends it to nobody; only your provider sees which streams
 the TV asks for.

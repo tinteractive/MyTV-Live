@@ -36,7 +36,8 @@ keep it that way.
 
 - **Better before more.** Everything people do often takes two or three presses; when in doubt, fewer settings.
 - Everything works with a remote: arrows, OK and Back. No touch-only or pointer-only controls.
-- No channels, playlists, provider lists or links to them: not in the app, not in the repository, not in issues.
+- No channels, playlists, provider lists or links to them: not in the app, not in the repository, not in issues. (The
+  demo's channels are made up and play one open-licence film.)
 - Nothing new is sent off the TV without discussion, and whatever is sent is listed in [docs/PRIVACY.md](docs/PRIVACY.md).
 - No API keys or other secrets in the code.
 - New dependencies need a good reason: the APK is about 2 MB and should stay small.
@@ -58,11 +59,12 @@ together in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Some things have their own place:
 
-- **Texts** the viewer sees are in the table in `tools/strings.py` (English, Dutch, German, French). Change them there
+- **Texts** the viewer sees are in the table in `tools/strings.py` (English, Dutch, German, French) and in one file per
+  other language in `tools/strings/`. Change them there
   and run `python tools/strings.py`, which writes the `strings.xml` files; commit both. If you do not speak a language,
   add your best translation and say so. A setting's explanation must fit on one line on a 1080p TV
   (`python tools/check_subtitles.py`).
-- **Screenshots** must not show your provider, your channels or broadcasts: use a list with public test streams.
+- **Screenshots** must not show your provider, your channels or broadcasts: use the demo (Demo in the welcome screen).
 - **Code style:** Kotlin official style, English names and comments. Comments explain why, not what.
 
 ## Sign your work (DCO)

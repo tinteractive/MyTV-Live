@@ -18,7 +18,8 @@ in the app: they come from your own provider.
 - **Sound, subtitles and picture size** two presses away.
 - **Only the countries you want**, in your own order and your own groups; ordering also works from your phone.
 - The last channel in **Continue watching** on your home screen.
-- English, Dutch, German and French.
+- English, Dutch, German, French, Spanish, Italian and Portuguese.
+- No subscription at hand? The **demo** lets you try everything with made-up channels and an open film.
 
 More, with screenshots: [docs/FEATURES.md](docs/FEATURES.md).
 

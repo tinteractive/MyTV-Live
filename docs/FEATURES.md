@@ -9,6 +9,8 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - Channels are refreshed once a day and the TV guide twice a day, in the background, while you keep watching.
 - The password and the link are stored encrypted on the TV.
 - Large lists are fine: tens of thousands of channels load in seconds.
+- **Demo:** no subscription at hand? The demo has made-up channels with a guide and catch-up, all playing one open
+  film, so you can try everything first.
 
 ![Filling in the subscription, with the QR code for your phone](screenshots/subscription.png)
 
@@ -44,6 +46,8 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 
 - A grid of your channels over time, from seven days back to three days ahead.
 - Jump a day, to now, or to a group.
+- **Reminders:** OK on a programme that has not begun sets a reminder (a small bell). Two minutes before it begins,
+  MyTV Live tells you, whatever you are watching, and OK takes you there. Reminders work while the app is open.
 - Channels with **catch-up** (marked ↺) play programmes from the past, or the current programme **from the start**.
   MyTV Live asks before it leaves a programme you are watching back.
 
