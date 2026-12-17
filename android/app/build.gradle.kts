@@ -86,7 +86,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     // org.json in plain JVM tests (on the TV it is part of Android).
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
     // An XML pull parser in plain JVM tests (on the TV it is part of Android).
     testImplementation("net.sf.kxml:kxml2:2.3.0")
 }
