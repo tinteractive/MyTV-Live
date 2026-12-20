@@ -3,7 +3,7 @@
 MyTV Live is built with:
 
 - Playing: [AndroidX Media3](https://github.com/androidx/media) ExoPlayer 1.10.1 (with HLS), Apache-2.0.
-- Screens: [Jetpack Compose](https://developer.android.com/compose) (BOM 2026.09.00, foundation only) and
+- Screens: [Jetpack Compose](https://developer.android.com/compose) (BOM 2026.12.00, foundation only) and
   [Kotlin](https://kotlinlang.org) with kotlinx.coroutines 1.11.0, Apache-2.0.
 - QR code to the phone page: [ZXing core](https://github.com/zxing/zxing) 3.5.4, Apache-2.0.
 - AndroidX core, activity, lifecycle and profileinstaller, Apache-2.0.
