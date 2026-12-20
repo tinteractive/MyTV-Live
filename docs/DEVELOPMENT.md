@@ -15,11 +15,12 @@ keep the APK small and the screens fast on older TVs) and AndroidX Media3 for pl
 | `android/app` | The app: code in `src/main`, unit tests in `src/test` |
 | `tools/strings.py` | All texts in every language; writes the `strings.xml` files |
 | `tools/check_subtitles.py` | Checks that every setting's explanation fits on one line |
+| `tools/aapt2_checksums.py` | Adds the `aapt2` checksums of all three operating systems to the dependency verification |
 | `tools/tv.sh` | Build, install, launch, screenshot and key helper for a TV on your network (reads `.env`) |
 | `tools/release.py`, `tools/releases.json` | Publishing a release and its notes; maintainer only |
 | `docs/` | This file, architecture, installing, privacy, features and credits |
 | `AGENTS.md` | Instructions for AI coding agents that install MyTV Live or work on the code |
-| `.github/` | CI workflow, Dependabot, issue forms, pull request template |
+| `.github/` | CI workflow, Dependabot and its checksums workflow, issue forms, pull request template |
 
 ## Build and check
 
@@ -41,12 +42,16 @@ cd android
 - **Lint** fails on errors; deliberate exceptions are in `android/app/lint.xml`, each with its reason.
 - **detekt** fails on new findings (`android/app/detekt.yml`).
 - **Dependency verification:** every library and plugin Gradle downloads must match its SHA-256 in
-  `android/gradle/verification-metadata.xml`. After changing a version (also in a Dependabot pull request, which does
-  not do this itself), write the checksums again with an empty Gradle home and review the diff:
+  `android/gradle/verification-metadata.xml`. After changing a version, write the checksums again with an empty Gradle
+  home and review the diff:
   ```
   GRADLE_USER_HOME=<empty folder> ./gradlew --write-verification-metadata sha256 :app:testDebugUnitTest :app:lintRelease :app:detekt :app:assembleRelease
+  python ../tools/aapt2_checksums.py
   ```
-  Gradle only writes what your own computer downloads: keep the `aapt2` checksums of all three operating systems.
+  Gradle only writes what your own computer downloads; the script adds the `aapt2` checksums of the other operating
+  systems. In a Dependabot pull request the workflow *Dependabot checksums* does both and adds a commit; CI then runs
+  again. Review that commit before merging. If Dependabot no longer rebases the pull request because of that commit,
+  comment `@dependabot recreate`.
 
 ## Texts
 
