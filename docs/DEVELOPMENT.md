@@ -49,9 +49,10 @@ cd android
   python ../tools/aapt2_checksums.py
   ```
   Gradle only writes what your own computer downloads; the script adds the `aapt2` checksums of the other operating
-  systems. In a Dependabot pull request the workflow *Dependabot checksums* does both and adds a commit; CI then runs
-  again. Review that commit before merging. If Dependabot no longer rebases the pull request because of that commit,
-  comment `@dependabot recreate`.
+  systems. In a Dependabot pull request the workflow *Dependabot checksums* does both and adds a commit. GitHub holds
+  CI for that commit until a maintainer approves it on the pull request (*Approve workflows to run*): review the
+  checksums, approve, and merge once CI is green. If Dependabot no longer rebases the pull request because of that
+  commit, comment `@dependabot recreate`.
 
 ## Texts
 

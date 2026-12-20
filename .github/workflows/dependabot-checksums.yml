@@ -2,8 +2,9 @@ name: Dependabot checksums
 
 # Dependabot changes a version, but not the checksums in android/gradle/verification-metadata.xml, so CI rejects the
 # new artifacts. This writes the checksums of what the new versions download (into an empty Gradle home, as
-# docs/DEVELOPMENT.md describes), adds them to the Dependabot pull request as one commit and starts CI for that commit.
-# The checksums are part of the pull request's diff: review them there before merging.
+# docs/DEVELOPMENT.md describes) and adds them to the Dependabot pull request as one commit. GitHub then holds CI for
+# that commit until a maintainer approves the run on the pull request ("Approve workflows to run"): review the
+# checksums in the diff, approve, and merge once CI is green.
 on:
   pull_request:
     paths:
@@ -82,7 +83,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # push the commit to Dependabot's branch
-      actions: write # start CI for that commit
     env:
       BRANCH: ${{ github.event.pull_request.head.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -97,7 +97,6 @@ jobs:
           path: ${{ runner.temp }}/checksums
 
       - name: Commit and push
-        id: push
         run: |
           if [ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]; then
             echo "Dependabot pushed again; the run for that push adds the checksums."
@@ -109,11 +108,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -s -m "Checksums for the new dependency versions" -- android/gradle/verification-metadata.xml
           git push origin "HEAD:refs/heads/$BRANCH"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
-
-      # A push with this workflow's token starts no workflow by itself.
-      - name: Start CI for the new commit
-        if: steps.push.outputs.pushed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
