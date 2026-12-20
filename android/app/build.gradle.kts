@@ -14,7 +14,10 @@ fun sig(k: String, env: String): String? = System.getenv(env) ?: signing.getProp
 
 android {
     namespace = "com.tinteractive.mytvlive"
-    compileSdk = 37
+    // 37.1: the Compose libraries from BOM 2026.12.00 on are compiled against it.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = "com.tinteractive.mytvlive"
         minSdk = 26
