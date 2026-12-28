@@ -30,6 +30,7 @@ import com.tinteractive.mytvlive.data.Http
 /**
  * Live playback with ExoPlayer, made to keep going: hardware decoders, a generous buffer, and when a stream stops it
  * reconnects quietly (the last picture stays) — first the same source a few times, then the channel's next version.
+ * A picture that stands still while the sound goes on ([PictureWatch]) counts as a stream that stopped.
  * Tunneled playback stays off: on the Philips it made streams restart about every 40 s in another player (28-11).
  */
 // The extractor and buffer settings are marked unstable in Media3; they are the usual ones for live TV.
@@ -80,6 +81,7 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
     private var index = 0
     private var attempts = 0
     private var hadPicture = false
+    private var tunneled = false
     /** When the channel was asked for, to log how long starting takes (connect, buffer, first picture). */
     private var askedAt = 0L
 
@@ -154,6 +156,23 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
         exo.setMediaItem(MediaItem.fromUri(url), at)
         exo.prepare()
         exo.play()
+        main.removeCallbacks(pictureCheck)
+        main.postDelayed(pictureCheck, PictureWatch.CHECK_MS)
+    }
+
+    private val picture = PictureWatch()
+    private val pictureCheck = object : Runnable {
+        override fun run() {
+            // Tunnelled, the TV shows the pictures itself and the count says little.
+            val playing = exo.isPlaying && !tunneled && exo.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+            val frames = exo.videoDecoderCounters?.renderedOutputBufferCount ?: 0
+            if (picture.stopped(frames, playing, SystemClock.elapsedRealtime())) {
+                exo.stop()   // also lets go of the decoder: a hanging one would be used again
+                retry("picture stands still")
+            } else {
+                main.postDelayed(this, PictureWatch.CHECK_MS)
+            }
+        }
     }
 
     /**
@@ -206,6 +225,7 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
 
     /** Tunnelled playback on or off (video and sound decoded in one path; some TVs judder without, some with). */
     fun tunneling(on: Boolean) {
+        tunneled = on
         val selector = exo.trackSelector as? androidx.media3.exoplayer.trackselection.DefaultTrackSelector ?: return
         selector.parameters = selector.buildUponParameters().setTunnelingEnabled(on).build()
     }

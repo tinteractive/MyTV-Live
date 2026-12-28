@@ -6,6 +6,8 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 
 ## Unreleased
 
+- **Picture that stands still:** when the TV's video decoder hangs while the sound goes on, the app notices and connects
+  again by itself.
 - **New logo:** a play triangle that broadcasts, with two red waves for the live stream. On the TV's home screen, in
   the app and here.
 - **Sleep timer:** in Options (▶): MyTV Live closes by itself after 30, 60 or 90 minutes, or when the programme ends. A
