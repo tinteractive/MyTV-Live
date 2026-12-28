@@ -2,6 +2,7 @@
 package com.tinteractive.mytvlive.data
 
 import android.util.Log
+import com.tinteractive.mytvlive.quietly
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -66,7 +67,7 @@ class PhoneLink(
         true
     }.getOrDefault(false)
 
-    fun stop() { runCatching { server?.close() }; runCatching { client?.close() }; server = null }
+    fun stop() { quietly { server?.close() }; quietly { client?.close() }; server = null }
 
     /** "address:port" for typing by hand, or null when not running. */
     fun address(withPort: Boolean): String? = host.takeIf { it.isNotEmpty() && server != null }?.let { if (withPort) it else it.substringBefore(':') }

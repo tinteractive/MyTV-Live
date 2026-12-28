@@ -31,6 +31,7 @@ import com.tinteractive.mytvlive.WatchState
 import com.tinteractive.mytvlive.WatchState.Overlay
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Programme
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.android.awaitFrame
 import java.time.Instant
 import java.time.ZoneId
@@ -69,7 +70,7 @@ fun SearchPanel(w: WatchState) {
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { field.requestFocus() }
+        quietly { field.requestFocus() }
     }
 }
 

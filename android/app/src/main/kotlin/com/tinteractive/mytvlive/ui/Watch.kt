@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clipToBounds
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -182,7 +183,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
     }
     }
     LaunchedEffect(w.overlay, w.liveAsk, w.closeAsk) {
-        if (w.overlay == Overlay.NONE && !w.liveAsk && !w.closeAsk) runCatching { root.requestFocus() }
+        if (w.overlay == Overlay.NONE && !w.liveAsk && !w.closeAsk) quietly { root.requestFocus() }
     }
 }
 
@@ -534,7 +535,7 @@ private fun ChannelList(w: WatchState) {
     // not there yet on a slow TV (asking once left the focus nowhere, and no key but Back worked).
     suspend fun focusRow(e: Lineup.Entry): Boolean {
         repeat(FOCUS_TRIES) {
-            runCatching { focusOf(e).requestFocus() }
+            quietly { focusOf(e).requestFocus() }
             if (focusedId == e.id) return true
             awaitFrame()
         }
@@ -564,7 +565,7 @@ private fun ChannelList(w: WatchState) {
         // The row the keys were on, else the channel playing, else the first of the group; without channels, the group.
         val e = channels.getOrNull(cursor) ?: w.current?.takeIf { it in channels } ?: channels.firstOrNull()
         if (e != null) listState.keepInView(channels.indexOf(e))
-        if (e == null || !focusRow(e)) runCatching { groupFocus.requestFocus() }
+        if (e == null || !focusRow(e)) quietly { groupFocus.requestFocus() }
     }
     Box(Modifier.fillMaxSize().padding(start = SAFE_X, top = 29.dp, bottom = 29.dp)) {
         Glass(Modifier.width(LIST_W).fillMaxHeight().onFocusChanged { inside = it.hasFocus }) {
@@ -579,11 +580,11 @@ private fun ChannelList(w: WatchState) {
                             if (k.type == KeyEventType.KeyDown) {
                                 val inView = listState.layoutInfo.visibleItemsInfo.map { it.index }
                                 val at = channels.indexOf(w.current).takeIf { it in inView } ?: listState.firstVisibleItemIndex
-                                channels.getOrNull(at)?.let { runCatching { focusOf(it).requestFocus() } }
+                                channels.getOrNull(at)?.let { quietly { focusOf(it).requestFocus() } }
                             }
                             true
                         }
-                        .focusProperties { onEnter = { runCatching { groupFocus.requestFocus() } } }.focusGroup(),
+                        .focusProperties { onEnter = { quietly { groupFocus.requestFocus() } } }.focusGroup(),
                     state = groupState, verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item { GroupRow(stringResource(R.string.search_title), false, onClick = { w.overlay = Overlay.SEARCH }, icon = "search") {} }
@@ -656,7 +657,7 @@ private fun ChannelList(w: WatchState) {
     LaunchedEffect(w.refocus) {
         val id = w.refocus ?: return@LaunchedEffect
         awaitFrame()
-        runCatching { rowFocus[id]?.requestFocus() }
+        quietly { rowFocus[id]?.requestFocus() }
         w.refocus = null
     }
     // Open on the channel playing (scrolled into view, a few rows from the top).
@@ -673,7 +674,7 @@ private fun ChannelList(w: WatchState) {
             // The channel playing is not in this group: the first channel of the group (or the group itself).
             awaitFrame()
             val top = channels.firstOrNull()
-            if (top == null || !focusRow(top)) runCatching { groupFocus.requestFocus() }
+            if (top == null || !focusRow(top)) quietly { groupFocus.requestFocus() }
         }
     }
 }
@@ -708,7 +709,7 @@ private fun ChannelMenu(w: WatchState, e: Lineup.Entry, close: () -> Unit) {
             }
         }
     }
-    LaunchedEffect(Unit) { awaitFrame(); runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { awaitFrame(); quietly { first.requestFocus() } }
 }
 
 @Composable
@@ -827,7 +828,7 @@ private fun Question(title: String, text: String?, stay: String, onStay: () -> U
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { first.requestFocus() }
+        quietly { first.requestFocus() }
     }
 }
 

@@ -4,6 +4,7 @@ package com.tinteractive.mytvlive.data
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.tinteractive.mytvlive.quietly
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.EOFException
@@ -130,7 +131,7 @@ object TvAdb {
             // adbd closes the connection when the viewer chose Deny (on some TVs) or debugging was switched off.
             throw if (keySent) NotApproved("refused") else NotAvailable("closed")
         } finally {
-            runCatching { socket.close() }
+            quietly { socket.close() }
         }
     }
 

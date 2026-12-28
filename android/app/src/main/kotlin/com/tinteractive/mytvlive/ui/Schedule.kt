@@ -49,6 +49,7 @@ import com.tinteractive.mytvlive.WatchState
 import com.tinteractive.mytvlive.WatchState.Overlay
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Programme
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -108,7 +109,7 @@ fun ScheduleList(w: WatchState) {
         val labelsBefore = list.take(nowIndex + 1).map { Instant.ofEpochMilli(it.start).atZone(zone).toLocalDate() }.distinct().size
         state.scrollToItem((nowIndex + labelsBefore - ROWS_ABOVE).coerceAtLeast(0))
         awaitFrame()
-        runCatching { focus.requestFocus() }
+        quietly { focus.requestFocus() }
     }
 }
 
