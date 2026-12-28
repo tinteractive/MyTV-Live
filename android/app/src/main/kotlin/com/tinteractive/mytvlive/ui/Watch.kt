@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.tinteractive.mytvlive.AppState
 import com.tinteractive.mytvlive.R
+import com.tinteractive.mytvlive.SleepTimer
 import com.tinteractive.mytvlive.WatchState
 import com.tinteractive.mytvlive.WatchState.Overlay
 import com.tinteractive.mytvlive.data.Lineup
@@ -107,6 +108,11 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
                     if (isOk(e.key)) return@onKeyEvent true
                 }
                 if (w.overlay != Overlay.NONE || w.liveAsk) return@onKeyEvent false
+                // The sleep timer's notice: OK watches on (Back stops the timer).
+                if (w.sleepNotice && isOk(e.key)) {
+                    if (e.type == KeyEventType.KeyUp) w.sleepIn(SleepTimer.LONGER)
+                    return@onKeyEvent true
+                }
                 // A reminder on screen: OK goes to its channel (Back puts it away); other keys do their own thing.
                 if (w.reminderDue != null && isOk(e.key)) {
                     if (e.type == KeyEventType.KeyUp) w.followReminder()
@@ -153,7 +159,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
         ArchiveBar(w)
         if (w.liveAsk) LiveAsk(w)
         UpdatedNote()
-        ReminderCard(w)
+        if (w.sleepNotice) SleepCard(w) else ReminderCard(w)
         if (w.noPauseNote && w.overlay == Overlay.NONE) {
             Box(Modifier.fillMaxSize().padding(top = 58.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
                 Glass(radius = 19.dp) {
@@ -880,6 +886,26 @@ private fun ReminderCard(w: WatchState) {
                 // The keys only work on the picture: in a menu the card is just a notice.
                 if (w.overlay == Overlay.NONE) {
                     KeyHints(listOf("OK" to stringResource(R.string.hint_watch), stringResource(R.string.key_back) to stringResource(R.string.remind_close)))
+                }
+            }
+        }
+    }
+}
+
+/** The sleep timer closes the app in a moment: said at the top right, over whatever is on screen. */
+@Composable
+private fun SleepCard(w: WatchState) {
+    Box(Modifier.fillMaxSize().padding(top = SAFE_Y + 10.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
+        Glass(Modifier.width(430.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LineIcon("moon", 14.dp, Color.White.copy(alpha = 0.75f))
+                    BasicText(stringResource(R.string.opt_sleep), Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium, Color.White.copy(alpha = 0.75f)), maxLines = 1)
+                }
+                BasicText(stringResource(R.string.sleep_soon), style = T.ui(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // The keys only work on the picture: in a menu the card is just a notice.
+                if (w.overlay == Overlay.NONE) {
+                    KeyHints(listOf("OK" to stringResource(R.string.sleep_longer, SleepTimer.LONGER), stringResource(R.string.key_back) to stringResource(R.string.sleep_stop)))
                 }
             }
         }

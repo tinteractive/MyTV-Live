@@ -127,6 +127,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // The sleep timer ran out.
+        lifecycleScope.launch {
+            snapshotFlow { watch?.sleepOver == true }.collect { if (it) closeApp() }
+        }
         // A refresh in the background (daily): the new list without interrupting the picture.
         lifecycleScope.launch {
             snapshotFlow { (state.screen as? Screen.Ready)?.takeIf { !it.refreshing }?.info?.refreshedAt }.drop(1).collect { at ->
@@ -185,6 +189,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        watch?.dropOldSleep()
         if (watch != null) player.resume()
         // Channels daily and the guide twice a day, also when the app stays open (it is often never closed on a TV).
         if (!state.setup) state.refreshIfOld()
@@ -198,7 +203,7 @@ class MainActivity : ComponentActivity() {
         player.pause()
     }
 
-    /** Closing the app (asked first): the stream stops, "Continue watching" is brought up to date, and the app is gone. */
+    /** Closing the app (asked first, or the sleep timer): the stream stops, "Continue watching" is brought up to date, and the app is gone. */
     private fun closeApp() {
         player.pause()
         lifecycleScope.launch {

@@ -337,6 +337,13 @@
     <string name="org_phone_title">Oder am Handy</string>
     <string name="org_phone_text">Ziehen und Bereiche wählen</string>
     <string name="org_empty">Keine Sender hier</string>
+    <string name="opt_sleep">Sleeptimer</string>
+    <string name="opt_sleep_sub">Schließt MyTV Live von selbst</string>
+    <string name="sleep_minutes">%1$d Minuten</string>
+    <string name="sleep_programme">Ende dieser Sendung (%1$s)</string>
+    <string name="sleep_soon">MyTV Live schließt in 1 Minute</string>
+    <string name="sleep_longer">%1$d Minuten länger</string>
+    <string name="sleep_stop">Timer aus</string>
     <string name="opt_settings">Einstellungen</string>
     <string name="opt_settings_sub">Abo, Qualität, Sprache und mehr</string>
     <string name="set_section_watch">Fernsehen</string>

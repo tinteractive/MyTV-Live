@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.text.Cue
 import com.tinteractive.mytvlive.R
+import com.tinteractive.mytvlive.SleepTimer
 import com.tinteractive.mytvlive.WatchState
 import com.tinteractive.mytvlive.WatchState.OptionsPage
 import com.tinteractive.mytvlive.WatchState.Overlay
@@ -77,6 +78,7 @@ fun OptionsPanel(w: WatchState) {
                     ) { MainOptions(w, e, first) }
                     OptionsPage.SOUND -> TrackChoice(w, stringResource(R.string.opt_sound), w.soundTracks, offRow = false, first)
                     OptionsPage.SUBTITLES -> TrackChoice(w, stringResource(R.string.opt_subtitles), w.subtitleTracks, offRow = true, first)
+                    OptionsPage.SLEEP -> SleepChoice(w, first)
                 }
             }
         }
@@ -89,11 +91,12 @@ private fun MainOptions(w: WatchState, e: com.tinteractive.mytvlive.data.Lineup.
     val sound = w.soundTracks.firstOrNull { it.selected }
     val sub = w.subtitleTracks.firstOrNull { it.selected }
     val fromSubtitles = w.optionsFrom == OptionsPage.SUBTITLES
+    val fromSleep = w.optionsFrom == OptionsPage.SLEEP
     val soundSub = if (w.soundTracks.size > 1) stringResource(R.string.opt_sound_tracks, w.soundTracks.size) else stringResource(R.string.opt_sound_sub)
     val soundNames = trackLabels(w.soundTracks)
     val subNames = trackLabels(w.subtitleTracks)
     OptRow("speaker", stringResource(R.string.opt_sound), soundSub, sound?.let { soundNames[w.soundTracks.indexOf(it)] } ?: "–",
-        if (fromSubtitles) null else first) {
+        if (fromSubtitles || fromSleep) null else first) {
         if (w.soundTracks.size > 1) w.openChoice(OptionsPage.SOUND)
     }
     val subSub = when (w.subtitleTracks.size) {
@@ -115,7 +118,27 @@ private fun MainOptions(w: WatchState, e: com.tinteractive.mytvlive.data.Lineup.
     }
     OptRow("aspect", stringResource(R.string.opt_picture), stringResource(R.string.opt_picture_sub),
         pictureName(w.picture)) { w.togglePicture() }
+    // Counts down with the clock on screen.
+    val sleepLeft = remember(w.sleep, w.clock) { w.sleepLeft() }
+    OptRow("moon", stringResource(R.string.opt_sleep), stringResource(R.string.opt_sleep_sub),
+        sleepLeft?.let { untilText(it) } ?: stringResource(R.string.off_value), if (fromSleep) first else null) { w.openChoice(OptionsPage.SLEEP) }
     OptRow("gear", stringResource(R.string.opt_settings), stringResource(R.string.opt_settings_sub), "") { w.openSettings() }
+}
+
+/** When the app closes by itself: off, after a while, or with the programme that is on; the one set has a check. */
+@Composable
+private fun SleepChoice(w: WatchState, first: FocusRequester) {
+    val set = w.sleep
+    val programme = w.sleepProgramme()
+    fun choose(start: () -> Unit) { start(); w.optionsPage = OptionsPage.MAIN }
+    BasicText(stringResource(R.string.opt_sleep), Modifier.padding(start = 8.dp, bottom = 6.dp), style = T.ui(14, FontWeight.Bold))
+    ChoiceLine(stringResource(R.string.off_value), set == null, { choose(w::stopSleep) }, first)
+    SleepTimer.CHOICES.forEach { m ->
+        ChoiceLine(stringResource(R.string.sleep_minutes, m), set?.minutes == m, { choose { w.sleepIn(m) } })
+    }
+    programme?.let { p ->
+        ChoiceLine(stringResource(R.string.sleep_programme, clock(p.stop)), set != null && set.minutes == null, { choose { w.sleepAfter(p) } })
+    }
 }
 
 /** The sound or subtitle tracks to choose from (subtitles: "Off" first); the one in use has a check. */
@@ -137,7 +160,7 @@ private fun TrackChoice(w: WatchState, title: String, tracks: List<TvPlayer.Trac
 @Composable
 private fun OptRow(icon: String, title: String, sub: String, value: String, focus: FocusRequester? = null, onClick: () -> Unit) {
     FocusRow(onClick, Modifier.fillMaxWidth(), radius = 16.dp, focusRequester = focus, idle = Color.White.copy(alpha = 0.07f)) { f ->
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(if (f) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,

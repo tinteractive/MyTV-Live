@@ -337,6 +337,13 @@
     <string name="org_phone_title">Of op je telefoon</string>
     <string name="org_phone_text">Slepen en reeksen kiezen</string>
     <string name="org_empty">Geen zenders hier</string>
+    <string name="opt_sleep">Slaaptimer</string>
+    <string name="opt_sleep_sub">Sluit MyTV Live vanzelf</string>
+    <string name="sleep_minutes">%1$d minuten</string>
+    <string name="sleep_programme">Einde van dit programma (%1$s)</string>
+    <string name="sleep_soon">MyTV Live sluit binnen 1 minuut</string>
+    <string name="sleep_longer">%1$d minuten langer</string>
+    <string name="sleep_stop">Timer uit</string>
     <string name="opt_settings">Instellingen</string>
     <string name="opt_settings_sub">Abonnement, kwaliteit, taal en meer</string>
     <string name="set_section_watch">Kijken</string>
