@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 // Back closes what is open; on the picture it opens the channel list (the guide, once there is one).
                 BackHandler { w.back() }
-                WatchScreen(w, state, player)
+                WatchScreen(w, state, player, onClose = ::closeApp)
             }
         }
         // Set up with a loaded subscription: watching, starting on the last channel. Otherwise the player rests.
@@ -198,6 +198,15 @@ class MainActivity : ComponentActivity() {
         player.pause()
     }
 
+    /** Closing the app (asked first): the stream stops, "Continue watching" is brought up to date, and the app is gone. */
+    private fun closeApp() {
+        player.pause()
+        lifecycleScope.launch {
+            watch?.current?.let { e -> kotlinx.coroutines.withTimeoutOrNull(CLOSE_CARD_MS) { publishWatchNext(e) } }
+            finishAndRemoveTask()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         player.release()
@@ -305,6 +314,8 @@ class MainActivity : ComponentActivity() {
         private const val MAX_LOCK_DOUBLINGS = 6
         /** A channel counts as watched (for Continue watching) after this long. */
         private const val WATCH_NEXT_AFTER_MS = 20_000L
+        /** Closing waits at most this long for the "Continue watching" card (its logo may have to be fetched). */
+        private const val CLOSE_CARD_MS = 500L
 
         fun reasonText(r: Reason) = when (r) {
             Reason.NO_CONNECTION -> R.string.err_no_connection

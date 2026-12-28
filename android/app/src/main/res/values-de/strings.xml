@@ -297,6 +297,10 @@
     <string name="live_ask_title">Zurück zu Live-TV?</string>
     <string name="live_ask_text">Du schaust gerade nach: %1$s</string>
     <string name="live_ask_stay">Weiter nachschauen</string>
+    <string name="close_title">MyTV Live schließen?</string>
+    <string name="close_reminder">Du hast eine Erinnerung gesetzt. Sie erscheint nur, solange die App offen ist.</string>
+    <string name="close_stay">Weiter fernsehen</string>
+    <string name="close_yes">Schließen</string>
     <string name="upd_view">Ansehen</string>
     <string name="upd_later">Später</string>
     <string name="upd_you_have">Du hast Version %1$s</string>
@@ -359,6 +363,8 @@
     <string name="set_zap_sub">In welche Richtung ▲ und ▼ umschalten</string>
     <string name="set_guide">TV-Programm aktualisieren</string>
     <string name="set_language_sub">Menüs und Texte der App</string>
+    <string name="set_close">MyTV Live schließen</string>
+    <string name="set_close_sub">Oder beim Fernsehen zweimal schnell Zurück drücken</string>
     <string name="set_about">Über MyTV Live</string>
     <string name="set_about_sub">Version %1$s · was die App tut und speichert</string>
     <string name="err_title">Die Sender konnten nicht geladen werden</string>

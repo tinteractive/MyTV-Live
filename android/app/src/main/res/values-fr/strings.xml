@@ -297,6 +297,10 @@
     <string name="live_ask_title">Revenir au direct ?</string>
     <string name="live_ask_text">Tu regardes en replay : %1$s</string>
     <string name="live_ask_stay">Continuer le replay</string>
+    <string name="close_title">Fermer MyTV Live ?</string>
+    <string name="close_reminder">Tu as programmé un rappel. Il ne s’affiche que si l’appli est ouverte.</string>
+    <string name="close_stay">Continuer à regarder</string>
+    <string name="close_yes">Fermer</string>
     <string name="upd_view">Voir</string>
     <string name="upd_later">Plus tard</string>
     <string name="upd_you_have">Tu as la version %1$s</string>
@@ -359,6 +363,8 @@
     <string name="set_zap_sub">Dans quel sens ▲ et ▼ zappent</string>
     <string name="set_guide">Actualiser le guide TV</string>
     <string name="set_language_sub">Menus et textes de l’appli</string>
+    <string name="set_close">Fermer MyTV Live</string>
+    <string name="set_close_sub">Ou appuie deux fois vite sur Retour en regardant</string>
     <string name="set_about">À propos de MyTV Live</string>
     <string name="set_about_sub">Version %1$s · ce que fait et garde l’appli</string>
     <string name="err_title">Impossible de charger les chaînes</string>

@@ -23,6 +23,7 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 | ▶ | Options: sound, subtitles, favourite, from the start, picture size |
 | OK | What is on now and next; hold OK for more about the programme |
 | Back | The TV guide |
+| Back, twice quickly | Close MyTV Live (it asks first; also in Settings → System) |
 | 0–9 | Type a channel number |
 
 ![Watching, with the info bar: the channel, what is on now and next](screenshots/watching.png)

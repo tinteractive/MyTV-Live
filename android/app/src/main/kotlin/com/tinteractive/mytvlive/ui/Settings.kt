@@ -196,11 +196,22 @@ private fun Page(section: Section, w: WatchState, app: AppState, first: FocusReq
         }
         Section.ABOUT -> AboutPage()
         Section.SYSTEM -> {
-            val fromUpdate = w.settingsFrom == SettingsPage.UPDATE
-            Line("language", stringResource(R.string.step_language), stringResource(R.string.set_language_sub), languageName(app.language), if (fromUpdate) null else first) {
-                w.openSettingsPage(SettingsPage.LANGUAGE)
-            }
+            // Closing was asked and not done: the focus returns to that row.
+            var closing by remember { mutableStateOf(false) }
+            val fromUpdate = w.settingsFrom == SettingsPage.UPDATE && !closing
+            Line("language", stringResource(R.string.step_language), stringResource(R.string.set_language_sub), languageName(app.language),
+                if (fromUpdate || closing) null else first) { w.openSettingsPage(SettingsPage.LANGUAGE) }
             UpdateRows(w, if (fromUpdate) first else null)
+            Line("power", stringResource(R.string.set_close), stringResource(R.string.set_close_sub), "", if (closing) first else null) {
+                closing = true
+                w.askClose()
+            }
+            LaunchedEffect(w.closeAsk) {
+                if (closing && !w.closeAsk) {
+                    awaitFrame()
+                    runCatching { first.requestFocus() }
+                }
+            }
         }
     }
 }

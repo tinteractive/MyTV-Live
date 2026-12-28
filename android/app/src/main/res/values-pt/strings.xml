@@ -297,6 +297,10 @@
     <string name="live_ask_title">Voltar à TV ao vivo?</string>
     <string name="live_ask_text">Você está revendo: %1$s</string>
     <string name="live_ask_stay">Continuar revendo</string>
+    <string name="close_title">Fechar o MyTV Live?</string>
+    <string name="close_reminder">Você tem um lembrete. Ele só aparece com o app aberto.</string>
+    <string name="close_stay">Continuar assistindo</string>
+    <string name="close_yes">Fechar</string>
     <string name="upd_view">Ver</string>
     <string name="upd_later">Depois</string>
     <string name="upd_you_have">Você tem a versão %1$s</string>
@@ -359,6 +363,8 @@
     <string name="set_zap_sub">Para que lado ▲ e ▼ percorrem os canais</string>
     <string name="set_guide">Atualizar guia de TV</string>
     <string name="set_language_sub">Menus e textos do app</string>
+    <string name="set_close">Fechar o MyTV Live</string>
+    <string name="set_close_sub">Ou aperte Voltar duas vezes rápido ao assistir</string>
     <string name="set_about">Sobre o MyTV Live</string>
     <string name="set_about_sub">Versão %1$s · o que o app faz e guarda</string>
     <string name="err_title">Não foi possível carregar os canais</string>

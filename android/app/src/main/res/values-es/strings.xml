@@ -297,6 +297,10 @@
     <string name="live_ask_title">¿Volver al directo?</string>
     <string name="live_ask_text">Estás viendo en diferido: %1$s</string>
     <string name="live_ask_stay">Seguir en diferido</string>
+    <string name="close_title">¿Cerrar MyTV Live?</string>
+    <string name="close_reminder">Tienes un recordatorio. Solo aparece con la app abierta.</string>
+    <string name="close_stay">Seguir viendo</string>
+    <string name="close_yes">Cerrar</string>
     <string name="upd_view">Ver</string>
     <string name="upd_later">Más tarde</string>
     <string name="upd_you_have">Tienes la versión %1$s</string>
@@ -359,6 +363,8 @@
     <string name="set_zap_sub">Hacia dónde van ▲ y ▼ por los canales</string>
     <string name="set_guide">Actualizar guía de TV</string>
     <string name="set_language_sub">Menús y textos de la app</string>
+    <string name="set_close">Cerrar MyTV Live</string>
+    <string name="set_close_sub">O pulsa Atrás dos veces seguidas mientras ves la TV</string>
     <string name="set_about">Acerca de MyTV Live</string>
     <string name="set_about_sub">Versión %1$s · qué hace y qué guarda la app</string>
     <string name="err_title">No se han podido cargar los canales</string>
