@@ -4,7 +4,7 @@ All notable changes to MyTV Live are listed here, newest first. Versions are `<y
 two digits, the build counted from 0 in every month (2027.01.0, 2027.01.1, …, then 2027.02.0).
 The notes the app itself shows (in every app language) are in [tools/releases.json](tools/releases.json).
 
-## Unreleased
+## 2026.12.5
 
 - **New logo:** a play triangle that broadcasts, with two red waves for the live stream. On the TV's home screen, in
   the app and here.
@@ -24,7 +24,7 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 - **Closing the app:** press Back twice quickly while watching, or choose *Close MyTV Live* in Settings → System. The app
   asks first, and says so when a reminder is still set. "Back to live TV?" is asked in the same compact card.
 - **Updates:** a new version is shown in a card over Settings, like the other screens that follow from a setting. The
-  notes say when there are more below, and the labels sit closer to their text.
+  notes say when there are more below, ▲ ▼ scroll through them, and the labels sit closer to their text.
 - **Picture that stands still:** when the TV's video decoder hangs while the sound goes on, the app notices and connects
   again by itself.
 - **TV guide after switching a country on:** its channels had no programmes until the next daily refresh; the guide is

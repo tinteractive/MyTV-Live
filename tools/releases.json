@@ -1,5 +1,111 @@
 [
  {
+  "version": "2026.12.5",
+  "date": "2026-12-28",
+  "notes": [
+   {
+    "tag": "new",
+    "en": "Several subscriptions: keep more than one and choose which one to watch with, in Settings.",
+    "nl": "Meer abonnementen: bewaar er meer dan één en kies in Instellingen met welke je kijkt.",
+    "de": "Mehrere Abos: Behalte mehr als eins und wähle in den Einstellungen, mit welchem du schaust.",
+    "fr": "Plusieurs abonnements : garde-en plus d’un et choisis dans Paramètres lequel utiliser.",
+    "es": "Varias suscripciones: guarda más de una y elige en Ajustes con cuál ver la tele.",
+    "it": "Più abbonamenti: tienine più di uno e scegli nelle Impostazioni quale usare.",
+    "pt": "Várias assinaturas: guarde mais de uma e escolha em Configurações qual usar."
+   },
+   {
+    "tag": "new",
+    "en": "Follow a programme: a reminder for every episode. OK on a coming programme, or in Options (▶).",
+    "nl": "Programma volgen: een herinnering bij elke aflevering. OK op een programma dat nog komt, of in Opties (▶).",
+    "de": "Sendung folgen: eine Erinnerung bei jeder Folge. OK auf einer kommenden Sendung oder in den Optionen (▶).",
+    "fr": "Suivre un programme : un rappel à chaque épisode. OK sur un programme à venir, ou dans Options (▶).",
+    "es": "Seguir un programa: un aviso en cada episodio. OK en un programa que viene, o en Opciones (▶).",
+    "it": "Segui un programma: un promemoria a ogni episodio. OK su un programma in arrivo, o in Opzioni (▶).",
+    "pt": "Seguir um programa: um lembrete a cada episódio. OK em um programa que vem aí, ou em Opções (▶)."
+   },
+   {
+    "tag": "new",
+    "en": "PIN: lock a channel or a group. Hold OK on it in the channel list.",
+    "nl": "Pincode: zet een zender of groep op slot. Houd er in de zenderlijst OK op ingedrukt.",
+    "de": "PIN: Sperre einen Sender oder eine Gruppe. Halte in der Senderliste OK darauf gedrückt.",
+    "fr": "Code PIN : verrouille une chaîne ou un groupe. Maintiens OK dessus dans la liste des chaînes.",
+    "es": "PIN: bloquea un canal o un grupo. Mantén OK sobre él en la lista de canales.",
+    "it": "PIN: blocca un canale o un gruppo. Tieni premuto OK nell’elenco dei canali.",
+    "pt": "PIN: bloqueie um canal ou um grupo. Segure OK sobre ele na lista de canais."
+   },
+   {
+    "tag": "new",
+    "en": "On now by genre: films, sport, news and more together, when your TV guide gives genres.",
+    "nl": "Nu op tv per genre: films, sport, nieuws en meer bij elkaar, als je tv-gids genres geeft.",
+    "de": "Jetzt im TV nach Genre: Filme, Sport, Nachrichten und mehr zusammen, wenn dein TV-Programm Genres angibt.",
+    "fr": "En ce moment par genre : films, sport, infos et plus, si ton guide TV donne les genres.",
+    "es": "Ahora por género: películas, deportes, noticias y más, si tu guía de TV indica los géneros.",
+    "it": "In onda ora per genere: film, sport, notizie e altro, se la tua guida TV indica i generi.",
+    "pt": "No ar agora por gênero: filmes, esportes, notícias e mais, se o seu guia de TV informar os gêneros."
+   },
+   {
+    "tag": "new",
+    "en": "Sleep timer in Options (▶): the app closes after 30, 60 or 90 minutes, or with the programme.",
+    "nl": "Slaaptimer in Opties (▶): de app sluit na 30, 60 of 90 minuten, of als het programma eindigt.",
+    "de": "Sleeptimer in den Optionen (▶): Die App schließt nach 30, 60 oder 90 Minuten oder am Ende der Sendung.",
+    "fr": "Minuterie de veille dans Options (▶) : l’appli se ferme après 30, 60 ou 90 minutes, ou à la fin du programme.",
+    "es": "Temporizador de apagado en Opciones (▶): la app se cierra tras 30, 60 o 90 minutos, o al acabar el programa.",
+    "it": "Timer di spegnimento in Opzioni (▶): l’app si chiude dopo 30, 60 o 90 minuti, o a fine programma.",
+    "pt": "Timer para dormir em Opções (▶): o app fecha após 30, 60 ou 90 minutos, ou no fim do programa."
+   },
+   {
+    "tag": "new",
+    "en": "Are you still watching? After four hours without a key the app asks, and closes if you do not answer.",
+    "nl": "Kijk je nog? Na vier uur zonder toets vraagt de app het, en sluit als je niet antwoordt.",
+    "de": "Schaust du noch? Nach vier Stunden ohne Tastendruck fragt die App und schließt, wenn du nicht antwortest.",
+    "fr": "Tu regardes toujours ? Après quatre heures sans touche, l’appli demande et se ferme sans réponse.",
+    "es": "¿Sigues viendo la tele? Tras cuatro horas sin pulsar nada, la app pregunta y se cierra si no respondes.",
+    "it": "Stai ancora guardando? Dopo quattro ore senza premere tasti l’app lo chiede e si chiude se non rispondi.",
+    "pt": "Ainda está assistindo? Após quatro horas sem tocar no controle, o app pergunta e fecha se você não responder."
+   },
+   {
+    "tag": "new",
+    "en": "Close the app: press Back twice quickly while watching.",
+    "nl": "App sluiten: druk tijdens het kijken twee keer snel op Terug.",
+    "de": "App schließen: Drücke beim Schauen zweimal schnell auf Zurück.",
+    "fr": "Fermer l’appli : appuie deux fois vite sur Retour pendant que tu regardes.",
+    "es": "Cerrar la app: pulsa Atrás dos veces seguidas mientras ves la tele.",
+    "it": "Chiudere l’app: premi due volte in fretta Indietro mentre guardi.",
+    "pt": "Fechar o app: aperte Voltar duas vezes seguidas enquanto assiste."
+   },
+   {
+    "tag": "new",
+    "en": "Back up your order, groups and favourites on your phone, and put them back on a new TV.",
+    "nl": "Bewaar je volgorde, groepen en favorieten op je telefoon en zet ze terug op een nieuwe tv.",
+    "de": "Sichere Reihenfolge, Gruppen und Favoriten auf dem Handy und stelle sie auf einem neuen TV wieder her.",
+    "fr": "Sauvegarde ton ordre, tes groupes et tes favoris sur ton téléphone, et remets-les sur une nouvelle télé.",
+    "es": "Guarda tu orden, grupos y favoritos en el móvil y recupéralos en una tele nueva.",
+    "it": "Salva ordine, gruppi e preferiti sul telefono e ripristinali su una nuova TV.",
+    "pt": "Salve sua ordem, grupos e favoritos no celular e recupere tudo em uma TV nova."
+   },
+   {
+    "tag": "fixed",
+    "en": "Picture that stands still while the sound goes on: the app connects again by itself.",
+    "nl": "Beeld dat stilstaat terwijl het geluid doorgaat: de app verbindt vanzelf opnieuw.",
+    "de": "Stehendes Bild bei laufendem Ton: Die App verbindet sich von selbst neu.",
+    "fr": "Image figée alors que le son continue : l’appli se reconnecte toute seule.",
+    "es": "Imagen congelada mientras sigue el sonido: la app se vuelve a conectar sola.",
+    "it": "Immagine ferma mentre l’audio continua: l’app si ricollega da sola.",
+    "pt": "Imagem parada enquanto o som continua: o app reconecta sozinho."
+   },
+   {
+    "tag": "fixed",
+    "en": "After switching a country on, its TV guide is there right away.",
+    "nl": "Na het aanzetten van een land is de tv-gids er meteen bij.",
+    "de": "Nach dem Einschalten eines Landes ist das TV-Programm sofort da.",
+    "fr": "Après avoir activé un pays, son guide TV est là tout de suite.",
+    "es": "Al activar un país, su guía de TV aparece enseguida.",
+    "it": "Dopo aver attivato un paese, la guida TV c’è subito.",
+    "pt": "Ao ativar um país, o guia de TV dele aparece na hora."
+   }
+  ]
+ },
+ {
   "version": "2026.12.4",
   "date": "2026-12-03",
   "notes": [

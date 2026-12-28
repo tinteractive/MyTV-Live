@@ -55,6 +55,12 @@ On a TV with network debugging on, Settings → System also shows **Install new 
 **Always allow** when the TV asks once, and from then on Install is the only press: MyTV Live installs the update
 through the TV's own debugging connection and opens again by itself.
 
+## Moving to another TV
+
+Settings → Channels → **Organise channels** shows a QR code. On that page on your phone, **Back up and restore** saves
+your order, groups, favourites, countries and settings as a file; put it back the same way on the other TV. Fill in the
+subscription there again: it is not in the file, and neither are your PIN and locks.
+
 ## Removing MyTV Live
 
 Settings → Apps → **MyTV Live** → **Uninstall**. Your subscription details and everything else the app kept go with it.
@@ -67,6 +73,8 @@ Settings → Apps → **MyTV Live** → **Uninstall**. Your subscription details
 - **"Could not load the channels":** check the server address, the user name and the password with your provider, and
   that the TV has internet. Many providers allow only one or two devices at a time.
 - **A channel does not play:** try another channel. If others play, the channel is down at your provider.
+- **Forgotten your PIN:** remove your last subscription (Settings → Subscription) or the app's data: the PIN and the
+  locks go too. Fill in your subscription again after that.
 - **No TV guide:** not every provider sends one. Settings → Subscription → *Refresh channels and guide* tries again.
 
 Still stuck? [Ask in an issue](https://github.com/tinteractive/MyTV-Live/issues/new/choose), without your provider's
