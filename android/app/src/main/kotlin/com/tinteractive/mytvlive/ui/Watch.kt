@@ -70,8 +70,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.tinteractive.mytvlive.AppState
 import com.tinteractive.mytvlive.R
 import com.tinteractive.mytvlive.SleepTimer
+import com.tinteractive.mytvlive.StillWatching
 import com.tinteractive.mytvlive.WatchState
 import com.tinteractive.mytvlive.WatchState.Overlay
+import com.tinteractive.mytvlive.data.Genre
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.player.TvPlayer
 import kotlinx.coroutines.android.awaitFrame
@@ -102,7 +104,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
                 true
             }
             .onKeyEvent { e ->
-                if (w.closeAsk) return@onKeyEvent false
+                if (w.asking) return@onKeyEvent false
                 // Programme information closes with any key; OK only closes it, other keys also do their own thing.
                 if (w.overlay == Overlay.INFO && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
                     w.overlay = Overlay.NONE
@@ -149,7 +151,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
             )
         }
         // Not under a menu: they would show through its glass.
-        if (w.overlay == Overlay.NONE && !w.closeAsk) Subtitles(w)
+        if (w.overlay == Overlay.NONE && !w.asking) Subtitles(w)
         if (!inGuide && w.overlay != Overlay.ORGANISE) Status(w)
         if (w.typed.isNotEmpty()) {
             Glass(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 48.dp), radius = 18.dp) {
@@ -180,10 +182,13 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
             Overlay.NONE -> Unit
         }
         if (w.closeAsk) CloseAsk(w, onClose)
+        if (w.stillAsk) StillAsk(w, onClose)
+        w.followAsk?.let { (e, p) -> FollowAsk(w, e, p) }
+        if (w.lock.ask != null) PinPad(w.lock)
     }
     }
-    LaunchedEffect(w.overlay, w.liveAsk, w.closeAsk) {
-        if (w.overlay == Overlay.NONE && !w.liveAsk && !w.closeAsk) quietly { root.requestFocus() }
+    LaunchedEffect(w.overlay, w.liveAsk, w.asking) {
+        if (w.overlay == Overlay.NONE && !w.liveAsk && !w.asking) quietly { root.requestFocus() }
     }
 }
 
@@ -271,7 +276,7 @@ private fun watchKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent): 
     return true
 }
 
-private fun digitOf(k: Key): Int? = when (k) {
+internal fun digitOf(k: Key): Int? = when (k) {
     Key.Zero, Key.NumPad0 -> 0
     Key.One, Key.NumPad1 -> 1
     Key.Two, Key.NumPad2 -> 2
@@ -327,7 +332,7 @@ private fun NotPlaying(w: WatchState) {
             delay(ONLINE_CHECK_MS)
         }
     }
-    if (w.overlay != Overlay.NONE || w.closeAsk) return
+    if (w.overlay != Overlay.NONE || w.asking) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Glass(Modifier.width(520.dp)) {
             Column(Modifier.padding(horizontal = 26.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -493,31 +498,34 @@ internal fun groupLabel(w: WatchState, g: String?): String = when (g) {
     WatchState.FAVOURITES -> stringResource(R.string.group_favourites)
     WatchState.RECENT -> stringResource(R.string.group_recent)
     WatchState.OFF -> stringResource(R.string.org_off_group)
-    else -> w.groupName(g)
+    else -> w.genreOf(g)?.let { stringResource(genreName(it)) } ?: w.groupName(g)
+}
+
+private fun genreName(g: Genre): Int = when (g) {
+    Genre.FILM -> R.string.genre_film
+    Genre.SERIES -> R.string.genre_series
+    Genre.SPORT -> R.string.genre_sport
+    Genre.NEWS -> R.string.genre_news
+    Genre.KIDS -> R.string.genre_kids
+    Genre.DOCUMENTARY -> R.string.genre_documentary
+    Genre.MUSIC -> R.string.genre_music
 }
 
 /**
  * The channel list over the picture, on the left (the picture keeps playing on the right): groups with their counts
  * (Search, the guide and Settings first), then the channels of the group in focus with what is on now and what comes
- * next. It opens on the channel playing; OK plays a channel and closes the list; OK held (or Menu) on a channel opens
- * its menu.
+ * next. It opens on the channel playing; OK plays a channel and closes the list; OK held (or Menu) on a channel or
+ * a group opens its menu.
  */
 @Composable
 private fun ChannelList(w: WatchState) {
     // The group the list was on, unless it is gone (the favourites when the last one was removed, a group switched
     // off): then all channels. Decided before anything is drawn: the list opens on the channel playing in that group.
     var shown by remember {
-        val g = w.group
-        val there = when (g) {
-            null -> true
-            WatchState.FAVOURITES -> w.favourites.isNotEmpty()
-            WatchState.RECENT -> w.recent.isNotEmpty()
-            else -> g in w.groups
-        }
-        mutableStateOf(if (there) g else null)
+        mutableStateOf(w.group.takeIf { it in w.allGroups })
     }
-    val channels = remember(shown, w.entries, w.favourites, w.recent, w.arrangement) { w.channelsIn(shown) }
-    val counts = remember(w.entries, w.favourites, w.recent, w.arrangement) { w.groupCounts() }
+    val channels = remember(shown, w.entries, w.favourites, w.recent, w.arrangement, w.genreNow, w.lock.open) { w.channelsIn(shown) }
+    val counts = remember(w.entries, w.favourites, w.recent, w.arrangement, w.genreNow, w.lock.open) { w.groupCounts() }
     val listState = rememberLazyListState()
     val groupState = rememberLazyListState()
     // One focus handle per channel row, so the focus can return to a row (after its menu closes).
@@ -548,17 +556,15 @@ private fun ChannelList(w: WatchState) {
         channels.getOrNull(cursor)?.let { focusRow(it) }
         moving[0] = false
     }
-    // The groups column: Favourites and Recent (when they have channels), All channels, the groups.
-    val groups: List<String?> = listOfNotNull(
-        WatchState.FAVOURITES.takeIf { w.favourites.isNotEmpty() }, WatchState.RECENT.takeIf { w.recent.isNotEmpty() },
-    ) + listOf(null) + w.groups
+    val groups = w.allGroups
     // The group shown is gone (the last favourite removed, a group switched off): all channels instead.
     LaunchedEffect(groups) { if (shown !in groups) shown = null }
     // Whether the focus is somewhere in the list. When it is nowhere (the list opened on a group without the channel
     // playing, or the row in focus went away: a favourite removed), no key but Back would do anything.
     var inside by remember { mutableStateOf(true) }
-    LaunchedEffect(inside, channels, w.menuFor) {
-        if (inside || w.menuFor != null) return@LaunchedEffect
+    val busy = w.menuFor != null || w.groupMenu != null || w.asking
+    LaunchedEffect(inside, channels, busy) {
+        if (inside || busy) return@LaunchedEffect
         // A moment: the focus is often on its way (the list opening, a menu closing).
         delay(FOCUS_GUARD_MS)
         if (inside) return@LaunchedEffect
@@ -594,12 +600,16 @@ private fun ChannelList(w: WatchState) {
                     items(groups, key = { it ?: "\u0000all" }) { g ->
                         val icon = when {
                             g == null -> "list"
+                            w.lock.isGroupLocked(g) -> "lock"
+                            w.genreOf(g) != null -> "play"
                             g == WatchState.FAVOURITES -> "star"
                             g == WatchState.RECENT -> "clock"
                             w.isOwnGroup(g) -> "tag"
                             else -> "folder"
                         }
-                        GroupRow(groupLabel(w, g), shown == g, icon = icon, count = counts[g]?.let(nf::format), focus = if (shown == g) groupFocus else null) { shown = g }
+                        GroupRow(groupLabel(w, g), shown == g, icon = icon, count = counts[g]?.let(nf::format), focus = if (shown == g) groupFocus else null,
+                            // Only groups that keep their channels can be locked.
+                            onMenu = if (g != null && g in w.groups) ({ w.groupMenu = g }) else null) { shown = g }
                     }
                 }
                 Box(Modifier.padding(start = 10.dp, end = 12.dp).width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.12f)))
@@ -648,14 +658,25 @@ private fun ChannelList(w: WatchState) {
         }
     }
     w.menuFor?.let { e -> ChannelMenu(w, e) { w.menuFor = null; w.refocus = e.id } }
+    w.groupMenu?.let { g -> GroupMenu(w, g) }
+    // From a group's menu (and the PIN it asked for) back to that group.
+    val fromGroup = remember { booleanArrayOf(false) }
+    LaunchedEffect(w.groupMenu, w.asking) {
+        if (w.groupMenu != null) fromGroup[0] = true
+        else if (fromGroup[0] && !w.asking) {
+            fromGroup[0] = false
+            awaitFrame()
+            quietly { groupFocus.requestFocus() }
+        }
+    }
     // Another group: its channels from the top (not half-way a row of the group before).
     val opened = remember { booleanArrayOf(false) }
     LaunchedEffect(shown) {
         if (opened[0]) listState.scrollToItem(0)
         opened[0] = true
     }
-    LaunchedEffect(w.refocus) {
-        val id = w.refocus ?: return@LaunchedEffect
+    LaunchedEffect(w.refocus, w.asking) {
+        val id = w.refocus?.takeIf { !w.asking } ?: return@LaunchedEffect
         awaitFrame()
         quietly { rowFocus[id]?.requestFocus() }
         w.refocus = null
@@ -705,7 +726,27 @@ private fun ChannelMenu(w: WatchState, e: Lineup.Entry, close: () -> Unit) {
                     w.setOff(listOf(e.id), off = true)
                     w.menuFor = null
                 }
+                // One that is only locked by its group is unlocked there.
+                val locked = w.lock.isLockedItself(e)
+                if (locked || !w.lock.isLocked(e)) {
+                    MenuRow("lock", stringResource(if (locked) R.string.lock_channel_off else R.string.lock_channel)) { w.toggleLock(e) }
+                }
                 MenuRow("list", stringResource(R.string.org_title) + "…") { w.openOrganise(e) }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { awaitFrame(); quietly { first.requestFocus() } }
+}
+
+/** A group's menu (OK held or Menu): lock it, or unlock it. */
+@Composable
+private fun GroupMenu(w: WatchState, g: String) {
+    val first = remember { FocusRequester() }
+    Box(Modifier.fillMaxSize().padding(start = SAFE_X + GROUPS_W + 30.dp, top = 110.dp)) {
+        Glass(Modifier.width(360.dp), radius = 22.dp) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                BasicText(groupLabel(w, g), Modifier.padding(start = 4.dp, bottom = 4.dp), style = T.ui(14, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                MenuRow("lock", stringResource(if (w.lock.isGroupLocked(g)) R.string.lock_group_off else R.string.lock_group), first) { w.toggleGroupLock(g) }
             }
         }
     }
@@ -731,10 +772,11 @@ private fun GroupRow(
     icon: String? = null,
     count: String? = null,
     focus: FocusRequester? = null,
+    onMenu: (() -> Unit)? = null,
     onFocus: () -> Unit,
 ) {
     FocusRow(onClick, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus() }, radius = 11.dp, focusRequester = focus,
-        idle = if (selected) Color.White.copy(alpha = 0.13f) else Color.Transparent) { f ->
+        idle = if (selected) Color.White.copy(alpha = 0.13f) else Color.Transparent, onLongClick = onMenu) { f ->
         val color = if (f) INK_ON_WHITE else if (selected) T.white else T.dim
         Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             icon?.let { LineIcon(it, 16.dp, color); Spacer(Modifier.width(9.dp)) }
@@ -766,6 +808,7 @@ private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, o
                     BasicText(e.name, Modifier.weight(1f, fill = false), style = T.ui(13, FontWeight.Bold, if (f) INK_ON_WHITE else T.white),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (e.catchUp != null) LineIcon("refresh", 11.dp, if (f) CATCH_UP_ON_WHITE else CATCH_UP, Modifier.padding(start = 5.dp))
+                    if (w.lock.isLocked(e)) LineIcon("lock", 11.dp, if (f) INK_SUB else T.dim, Modifier.padding(start = 5.dp))
                     if (w.isFavourite(e)) LineIcon("star", 11.dp, if (f) INK_SUB else WARN, Modifier.padding(start = 4.dp))
                 }
                 now?.let { BasicText(it.title, style = T.ui(11, color = if (f) INK_SUB else T.dim), maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -800,6 +843,24 @@ private fun CloseAsk(w: WatchState, onClose: () -> Unit) = Question(
     go = stringResource(R.string.close_yes), onGo = onClose,
 )
 
+/** Hours without a key: still there? Without an answer the app closes. */
+@Composable
+private fun StillAsk(w: WatchState, onClose: () -> Unit) = Question(
+    title = stringResource(R.string.still_title),
+    text = stringResource(R.string.still_text, StillWatching.ANSWER_MINUTES),
+    stay = stringResource(R.string.close_stay), onStay = w::stillHere,
+    go = stringResource(R.string.close_yes), onGo = onClose,
+)
+
+/** A reminder for a programme: only this time, or for every episode. */
+@Composable
+private fun FollowAsk(w: WatchState, e: Lineup.Entry, p: com.tinteractive.mytvlive.data.Programme) = Question(
+    title = p.title,
+    text = stringResource(R.string.follow_ask, clock(p.start), e.name),
+    stay = stringResource(R.string.follow_once), onStay = w::remindOnce,
+    go = stringResource(R.string.follow_all), onGo = w::remindAlways,
+)
+
 /**
  * A question in the middle of the screen, over what is there: two buttons of the same width. The focus starts on
  * staying and does not leave the card for the screen under it.
@@ -816,7 +877,7 @@ private fun Question(title: String, text: String?, stay: String, onStay: () -> U
                 .focusProperties { onExit = { cancelFocusChange() } }.focusGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BasicText(title, style = T.style(23, FontWeight.Bold).copy(textAlign = center))
+            BasicText(title, style = T.style(23, FontWeight.Bold).copy(textAlign = center), maxLines = 2, overflow = TextOverflow.Ellipsis)
             text?.let {
                 BasicText(it, Modifier.padding(top = 7.dp), style = T.style(16, color = T.dim).copy(textAlign = center), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }

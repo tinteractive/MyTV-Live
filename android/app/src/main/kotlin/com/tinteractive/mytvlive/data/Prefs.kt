@@ -7,7 +7,7 @@ import android.content.res.Resources
 import java.util.Locale
 
 /** Small settings: the app language and how far the setup wizard got. */
-class Prefs(context: Context) {
+class Prefs(context: Context) : com.tinteractive.mytvlive.ChannelLock.Keep {
     private val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     /** App language tag (en, nl, de, fr), or null to follow the TV. */
@@ -54,12 +54,25 @@ class Prefs(context: Context) {
         get() = p.getBoolean(KEY_TUNNELING, false)
         set(v) { p.edit().putBoolean(KEY_TUNNELING, v).apply() }
 
-    /** Channels played so far (counted up to a limit): the info bar's key hints are a memory aid for the first weeks. */
     /** The reminders the viewer set, as [Reminders] writes them. */
     var reminders: String?
         get() = p.getString(KEY_REMINDERS, null)
         set(v) { p.edit().putString(KEY_REMINDERS, v).apply() }
 
+    /** The programmes the viewer follows, as [Follows] writes them. */
+    var follows: String?
+        get() = p.getString(KEY_FOLLOWS, null)
+        set(v) { p.edit().putString(KEY_FOLLOWS, v).apply() }
+
+    /** The PIN for locked channels (encrypted), and what is locked. */
+    override var pin: String?
+        get() = p.getString(KEY_PIN, null)?.let { s -> runCatching { Secrets.decrypt(s) }.getOrNull()?.ifEmpty { null } }
+        set(v) { p.edit().putString(KEY_PIN, v?.let(Secrets::encrypt)).apply() }
+    override var locks: String?
+        get() = p.getString(KEY_LOCKS, null)
+        set(v) { p.edit().putString(KEY_LOCKS, v).apply() }
+
+    /** Channels played so far (counted up to a limit): the info bar's key hints are a memory aid for the first weeks. */
     var zaps: Int
         get() = p.getInt(KEY_ZAPS, 0)
         set(v) { p.edit().putInt(KEY_ZAPS, v).apply() }
@@ -89,9 +102,10 @@ class Prefs(context: Context) {
         List(a.length()) { a.getString(it) }
     }.getOrDefault(emptyList())
 
-    /** After removing the subscription: its last channel, recent ones and favourites are forgotten. */
+    /** After removing the last subscription: the last channel, recent ones, favourites, reminders and locks are forgotten. */
     fun forgetChannels() {
         p.edit().remove(KEY_LAST_CHANNEL).remove(KEY_LAST_GROUP).remove(KEY_LAST_VERSIONS).remove(KEY_RECENT).remove(KEY_FAVOURITES).remove(KEY_REMINDERS)
+            .remove(KEY_FOLLOWS).remove(KEY_PIN).remove(KEY_LOCKS)
             .apply()
     }
 
@@ -126,6 +140,9 @@ class Prefs(context: Context) {
         private const val KEY_LAST_CHANNEL = "lastChannel"
         private const val KEY_LAST_GROUP = "lastGroup"
         private const val KEY_REMINDERS = "reminders"
+        private const val KEY_FOLLOWS = "follows"
+        private const val KEY_PIN = "pin"
+        private const val KEY_LOCKS = "locks"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_SETUP_DONE = "setupDone"
         private const val KEY_SETUP_STEP = "setupStep"

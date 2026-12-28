@@ -111,10 +111,19 @@ class AppState(
     private var job: Job? = null
     /** The playlist being changed (keeps its id, so its favourites and order stay). */
     private var editingId: String? = null
+    /** Another subscription is being added, next to the ones there are (Settings). */
+    private var adding = false
+
+    /** Every subscription kept, in the order they were added; [Screen.Ready] has the one in use. */
+    var subscriptions by mutableStateOf<List<Pair<Playlist, PlaylistInfo?>>>(emptyList())
+        private set
+
+    private fun listSubscriptions() { subscriptions = store.playlists().map { it to store.info(it.id) } }
 
     fun start() {
         store.cleanTemp()
-        val p = store.playlists().firstOrNull()
+        listSubscriptions()
+        val p = store.active()
         if (p == null) {
             screen = Screen.Choose
             // No subscription: the wizard on first use; once it was done (the subscription removed), only adding one.
@@ -150,6 +159,7 @@ class AppState(
         currentPlaylist()?.let { p -> if (screen !is Screen.Ready) screen = Screen.Ready(p, store.info(p.id)) }
         editing = false
         setup = false
+        adding = false
         return true
     }
 
@@ -227,12 +237,15 @@ class AppState(
     val readyInfo: Pair<Playlist, PlaylistInfo?>? get() = (screen as? Screen.Ready)?.let { it.playlist to it.info }
     val refreshing: Boolean get() = (screen as? Screen.Ready)?.refreshing == true
 
-    fun add(kind: Playlist.Kind) { editingId = null; screen = Screen.Form(kind) }
+    fun add(kind: Playlist.Kind) {
+        // Something else in place of the demo (changed from Settings): that subscription, not the one in use.
+        if (!editing) editingId = null
+        screen = Screen.Form(kind)
+    }
 
     /** The demo: made-up channels and a test film, to try the app without a provider. Nothing to fill in. */
     fun addDemo() {
-        val id = editingId ?: store.playlists().firstOrNull()?.id ?: UUID.randomUUID().toString()
-        refresh(Playlist(id, com.tinteractive.mytvlive.data.Demo.NAME, Playlist.Kind.DEMO), quiet = false)
+        refresh(Playlist(formId(), com.tinteractive.mytvlive.data.Demo.NAME, Playlist.Kind.DEMO), quiet = false)
     }
 
     /** The form differs from the subscription being changed (a new one always does). */
@@ -267,8 +280,7 @@ class AppState(
         if (!formComplete(kind)) return
         // A provider link with the user name and password in it, typed as the server: take them from it.
         if (kind == Playlist.Kind.XTREAM && (user.isBlank() || password.isBlank())) credentialsIn(server)?.let { (u, pw) -> user = u; password = pw }
-        // One subscription at a time: sending again replaces it rather than adding one that cannot be seen.
-        val id = editingId ?: store.playlists().firstOrNull()?.id ?: UUID.randomUUID().toString()
+        val id = formId()
         val p = if (kind == Playlist.Kind.XTREAM) {
             val base = Xtream.normalize(server)
             Playlist(id, hostOf(base), kind, server = base, user = user.trim(), password = password)
@@ -278,6 +290,9 @@ class AppState(
         }
         refresh(p, quiet = false)
     }
+
+    /** Which subscription the form is for: the one being changed, a new one, or (in the wizard, sent again) the one there is. */
+    private fun formId(): String = editingId ?: store.active()?.id?.takeIf { !adding } ?: UUID.randomUUID().toString()
 
     /** Loads [p] (an Xtream link given as M3U is loaded the Xtream way); quiet = in the background, the screen stays. */
     fun refresh(given: Playlist, quiet: Boolean) {
@@ -299,6 +314,9 @@ class AppState(
                 }
                 Log.i(TAG, "loaded ${result.channels.size} channels from ${p.kind} ${Http.host(p.server.ifEmpty { p.url })}")
                 editingId = null
+                listSubscriptions()
+                // Added or changed from Settings: the one worked on is the one watched next.
+                if (!quiet) use(p.id)
                 // A background refresh only updates the summary; it never replaces a form or another screen.
                 if (!quiet || screen is Screen.Ready) screen = Screen.Ready(p, store.info(p.id))
                 // Added in the wizard: straight on to choosing countries, with what was found above them. Changed from
@@ -319,9 +337,34 @@ class AppState(
         }
     }
 
-    /** Change the subscription: back into the wizard's subscription step, filled in. */
-    fun change() {
-        val p = (screen as? Screen.Ready)?.playlist ?: return
+    /** Makes a subscription the one in use. The last channel's streams belong to the one before: they are forgotten. */
+    private fun use(id: String) {
+        if (store.active()?.id != id) prefs.lastVersions = null
+        store.setActive(id)
+    }
+
+    /** From the settings: watch with another subscription. Its channels are on the TV already; an old list is refreshed. */
+    fun activate(id: String) {
+        if ((screen as? Screen.Ready)?.playlist?.id == id) return
+        val p = store.playlists().firstOrNull { it.id == id } ?: return
+        job?.cancel()
+        use(id)
+        screen = Screen.Ready(p, store.info(id))
+        refreshIfOld()
+    }
+
+    /** From the settings: one more subscription, with the same screens as the first. */
+    fun addAnother() {
+        editingId = null
+        adding = true
+        server = ""; user = ""; password = ""; url = ""
+        openEditing(Step.SUBSCRIPTION)
+        screen = Screen.Choose
+    }
+
+    /** Change a subscription: back into the wizard's subscription step, filled in. */
+    fun change(id: String) {
+        val p = store.playlists().firstOrNull { it.id == id } ?: return
         editingId = p.id
         val m3u = p.kind == Playlist.Kind.M3U
         server = if (m3u) "" else p.server; user = p.user; password = p.password; url = p.url
@@ -330,10 +373,19 @@ class AppState(
         screen = if (p.kind == Playlist.Kind.DEMO) Screen.Choose else Screen.Form(p.kind)
     }
 
-    fun remove() {
-        val p = (screen as? Screen.Ready)?.playlist ?: return
+    fun remove(id: String) {
+        val inUse = (screen as? Screen.Ready)?.playlist?.id == id
+        val next = store.playlists().firstOrNull { it.id != id }
+        if (next != null) {
+            // Another one is left: watching goes on with that; favourites, reminders and locks are for all of them.
+            if (inUse) activate(next.id)
+            store.remove(id)
+            listSubscriptions()
+            return
+        }
         job?.cancel()
-        store.remove(p.id)
+        store.remove(id)
+        listSubscriptions()
         // What belonged to that subscription's channels goes with it (and never plays on the next one).
         prefs.forgetChannels()
         server = ""; user = ""; password = ""; url = ""
@@ -371,7 +423,7 @@ class AppState(
             screen = Screen.Form(s.kind)
             return true
         }
-        if (step == Step.SUBSCRIPTION && (s is Screen.Form || s is Screen.Loading) && editingId == null && store.playlists().isEmpty()) {
+        if (step == Step.SUBSCRIPTION && (s is Screen.Form || s is Screen.Loading) && editingId == null && (adding || store.playlists().isEmpty())) {
             job?.cancel()
             screen = Screen.Choose
             return true
@@ -381,7 +433,7 @@ class AppState(
 
     // ---------------------------------------------------------------- countries
 
-    private fun currentPlaylist(): Playlist? = (screen as? Screen.Ready)?.playlist ?: store.playlists().firstOrNull()
+    private fun currentPlaylist(): Playlist? = (screen as? Screen.Ready)?.playlist ?: store.active()
 
     /** Looks for the countries in the loaded list; with fewer than two there is nothing to choose and the step is skipped. */
     private fun enterCountries() {

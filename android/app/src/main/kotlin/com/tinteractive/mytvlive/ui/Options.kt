@@ -117,6 +117,11 @@ private fun MainOptions(w: WatchState, e: com.tinteractive.mytvlive.data.Lineup.
     w.nowAndNext(e).first?.takeIf { w.canCatchUp(e, it) }?.let { now ->
         OptRow("restart", stringResource(R.string.opt_from_start), stringResource(R.string.opt_from_start_sub, clock(now.start)), "") { w.playArchive(e, now) }
     }
+    // Every episode of what is on now (a coming one: OK on it in the guide).
+    (w.archive ?: w.nowAndNext(e).first)?.let { p ->
+        OptRow("bell", stringResource(R.string.opt_follow), stringResource(R.string.opt_follow_sub),
+            stringResource(if (w.followOf(e, p) != null) R.string.yes_value else R.string.no_value)) { w.toggleFollow(e, p) }
+    }
     OptRow("aspect", stringResource(R.string.opt_picture), stringResource(R.string.opt_picture_sub),
         pictureName(w.picture)) { w.togglePicture() }
     // Counts down with the clock on screen.

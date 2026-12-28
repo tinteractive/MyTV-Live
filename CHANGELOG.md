@@ -6,16 +6,29 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 
 ## Unreleased
 
-- **Picture that stands still:** when the TV's video decoder hangs while the sound goes on, the app notices and connects
-  again by itself.
 - **New logo:** a play triangle that broadcasts, with two red waves for the live stream. On the TV's home screen, in
   the app and here.
+- **More subscriptions:** keep as many as you like in Settings → Subscription and choose which one to watch with; one is
+  in use at a time. Each keeps its own countries, order and TV guide; favourites, reminders and locks are for all.
+- **Follow a programme:** a reminder for every episode. OK on a coming programme asks *This time* or *Every episode*;
+  for what is on now it is in Options (▶). Repeats are left out when the guide numbers the episodes.
+- **On now by genre:** groups such as *On now: films* and *On now: sport* in the channel list and the TV guide, when
+  your guide gives genres.
+- **PIN:** lock a channel or a whole group (hold OK on it in the channel list). Locked channels are passed over while
+  zapping, show no programmes, and play after the PIN.
+- **Are you still watching?** After four hours without a key the app asks, and closes when nobody answers.
+- **Back up and restore:** on the phone page of *Organise channels*, save your order, groups, favourites, countries and
+  settings as a file on your phone, and put it back on a new TV or after installing again. Your subscription is not in it.
 - **Sleep timer:** in Options (▶): MyTV Live closes by itself after 30, 60 or 90 minutes, or when the programme ends. A
   minute before, OK watches 30 minutes longer and Back stops the timer.
 - **Closing the app:** press Back twice quickly while watching, or choose *Close MyTV Live* in Settings → System. The app
   asks first, and says so when a reminder is still set. "Back to live TV?" is asked in the same compact card.
-- **Back up and restore:** on the phone page of *Organise channels*, save your order, groups, favourites, countries and
-  settings as a file on your phone, and put it back on a new TV or after installing again. Your subscription is not in it.
+- **Updates:** a new version is shown in a card over Settings, like the other screens that follow from a setting. The
+  notes say when there are more below, and the labels sit closer to their text.
+- **Picture that stands still:** when the TV's video decoder hangs while the sound goes on, the app notices and connects
+  again by itself.
+- **TV guide after switching a country on:** its channels had no programmes until the next daily refresh; the guide is
+  now fetched right away.
 
 ## 2026.12.4
 

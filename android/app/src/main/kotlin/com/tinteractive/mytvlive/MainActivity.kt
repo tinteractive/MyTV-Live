@@ -103,10 +103,13 @@ class MainActivity : ComponentActivity() {
                     if (w == null || w.playlist != p) {
                         // Another subscription, or the same one changed (an M3U link turned into Xtream): a fresh watch state.
                         w?.close()
+                        val inSettings = w?.overlay == WatchState.Overlay.SETTINGS
                         watch = WatchState(Store(applicationContext), Prefs(applicationContext), p, lifecycleScope, player, logos).also {
                             it.openAfterLoad = pendingOpen
                             pendingOpen = null
                             it.load()
+                            // Changed from Settings: it stays open.
+                            if (inSettings) it.openSettings()
                         }
                     } else if (back) {
                         // Back from choosing countries: the channel list again, the picture goes on.
@@ -189,8 +192,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        watch?.dropOldSleep()
-        if (watch != null) player.resume()
+        val w = watch
+        if (w != null && !w.backOnScreen()) player.resume()
         // Channels daily and the guide twice a day, also when the app stays open (it is often never closed on a TV).
         if (!state.setup) state.refreshIfOld()
         watch?.refreshGuideIfOld()
@@ -200,7 +203,14 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         watch?.current?.let { e -> lifecycleScope.launch { publishWatchNext(e) } }
+        watch?.offScreen()
         player.pause()
+    }
+
+    /** Any key, whatever is on screen: someone is watching. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        watch?.touched()
     }
 
     /** Closing the app (asked first, or the sleep timer): the stream stops, "Continue watching" is brought up to date, and the app is gone. */
@@ -242,6 +252,8 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun publishWatchNext(e: com.tinteractive.mytvlive.data.Lineup.Entry) {
         val w = watch ?: return
+        // A locked channel stays off the home screen.
+        if (w.lock.isLocked(e)) return
         // Watching back: that programme. Otherwise what is on now.
         val programme = w.archive?.takeIf { w.current == e } ?: w.nowAndNext(e).first
         val card = com.tinteractive.mytvlive.data.CardRules.card(e.name, programme, programme != null && w.canCatchUp(e, programme), getString(R.string.card_live))

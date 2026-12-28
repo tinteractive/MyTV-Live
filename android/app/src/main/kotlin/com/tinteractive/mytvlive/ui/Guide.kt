@@ -116,7 +116,8 @@ fun GuideScreen(w: WatchState) {
         }
         if (w.guidePick != GuidePick.NONE) Picker(w)
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(w.asking) {
+        if (w.asking) return@LaunchedEffect
         awaitFrame()
         quietly { focus.requestFocus() }
     }
@@ -207,6 +208,7 @@ private fun Toolbar(w: WatchState) {
     val back = e != null && p != null && p.stop <= w.clock && w.canCatchUp(e, p)
     val later = e != null && p != null && p.start > w.clock
     val reminded = later && w.hasReminder(e, p)
+    val followed = later && w.followOf(e, p) != null
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         // The day in view, then what each button does, with its colour key (most TV remotes have them); ▲ from the top
         // channel reaches the buttons too.
@@ -220,6 +222,7 @@ private fun Toolbar(w: WatchState) {
         KeyHints(
             listOf(
                 "OK" to stringResource(when {
+                    followed -> R.string.follow_stop
                     reminded -> R.string.remind_remove
                     later -> R.string.remind_me
                     back -> R.string.hint_watch_back
@@ -301,7 +304,8 @@ private fun GuideRow(w: WatchState, e: Lineup.Entry, focused: Boolean, start: Lo
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChannelTile(w.logos, e, 34.dp)
-            BasicText(e.name, Modifier.padding(start = 9.dp), style = T.ui(12, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(e.name, Modifier.padding(start = 9.dp).weight(1f, fill = false), style = T.ui(12, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (w.lock.isLocked(e)) LineIcon("lock", 11.dp, T.dim, Modifier.padding(start = 5.dp))
         }
         Spacer(Modifier.width(CELL_GAP))
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {

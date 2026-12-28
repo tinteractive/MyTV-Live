@@ -65,9 +65,20 @@ import java.time.ZoneId
 @Composable
 fun ScheduleList(w: WatchState) {
     val e = w.scheduleFor ?: return
-    val list = remember(e, w.guide) { w.scheduleOf(e) }
+    val list = remember(e, w.guide, w.lock.open) { w.scheduleOf(e) }
     val nowIndex = list.indexOfFirst { it.stop > w.clock }.coerceAtLeast(0)
     val focus = remember { FocusRequester() }
+    // The programme a reminder was asked for: the focus returns to it after the question.
+    var askedFor by remember { mutableStateOf<Programme?>(null) }
+    val asked = remember { FocusRequester() }
+    LaunchedEffect(w.followAsk) {
+        val p = w.followAsk?.second
+        if (p != null) askedFor = p
+        else if (askedFor != null) {
+            awaitFrame()
+            quietly { asked.requestFocus() }
+        }
+    }
     val state = rememberLazyListState()
     val zone = ZoneId.systemDefault()
     // Left goes back to the channel list (Right came here); earlier and later days are in the list itself.
@@ -97,7 +108,7 @@ fun ScheduleList(w: WatchState) {
                         val prevDay = list.getOrNull(i - 1)?.let { Instant.ofEpochMilli(it.start).atZone(zone).toLocalDate() }
                         if (d != prevDay) item(key = "d$d") { DayLabel(d) }
                         item(key = p.start) {
-                            ProgrammeRow(w, e, p, if (i == nowIndex) focus else null)
+                            ProgrammeRow(w, e, p, if (p == askedFor) asked else if (i == nowIndex) focus else null)
                         }
                     }
                 }
@@ -142,12 +153,13 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
     val past = p.stop <= w.clock
     val archive = w.canCatchUp(e, p)
     val reminder = !now && !past && w.hasReminder(e, p)
+    val followed = !past && w.followOf(e, p) != null
     val onClick = {
         when {
             now -> { w.play(e, inGroup = w.group); w.overlay = Overlay.NONE }
             past && archive -> w.playArchive(e, p)
             // Not begun yet: OK sets (or removes) a reminder.
-            !past -> w.toggleReminder(e, p)
+            !past -> w.remind(e, p)
             else -> Unit
         }
     }
@@ -163,6 +175,7 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
                     now -> untilText(p.stop - w.clock)
                     f && past && archive -> stringResource(R.string.sched_ended_ok)
                     f && past -> stringResource(R.string.guide_ended)
+                    followed -> stringResource(R.string.follow_set)
                     reminder -> stringResource(R.string.remind_set)
                     f -> stringResource(R.string.remind_ok)
                     else -> null

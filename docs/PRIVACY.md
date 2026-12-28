@@ -20,13 +20,15 @@ the TV asks for.
 
 - **Your subscription:** the server, user name, password and M3U link. The password and the link are encrypted with a
   key in the Android Keystore that cannot leave the TV. They are never written to the log.
-- The channel list, the TV guide, your favourites, your order and groups, and your settings.
+- **Your PIN** for locked channels, encrypted in the same way.
+- The channel list, the TV guide, your favourites, your order and groups, the programmes you follow, and your
+  settings.
 - **The phone page** (filling in the subscription, organising channels): a small web server on your home network that
   runs only while its screen is open on the TV. It asks for the code shown on the TV and closes after five wrong codes.
 - **A backup on your phone:** only when you ask for it on that page. The file holds the names of your channels in your
   order, your groups, favourites, countries and settings; never the server, user name, password or stream addresses.
 - **Continue watching:** the name and logo of the last channel and what was on go into the TV's own "Watch Next" row,
-  where your home screen reads them.
+  where your home screen reads them. Locked channels are left out.
 
 ## Permissions
 

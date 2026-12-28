@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.tinteractive.mytvlive.data.Backup
 import com.tinteractive.mytvlive.data.Channel
+import com.tinteractive.mytvlive.data.Follow
+import com.tinteractive.mytvlive.data.Follows
+import com.tinteractive.mytvlive.data.Genre
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Playlist
 import com.tinteractive.mytvlive.data.Prefs
@@ -54,7 +57,7 @@ class WatchState(
     enum class GuideKey { UP, DOWN, LEFT, RIGHT, OK, PAGE_UP, PAGE_DOWN, DAY_BACK, DAY_FORWARD, NOW, GROUP, MENU }
 
     /** The settings panel's pages: the list, or one setting's choices (removing asks first). */
-    enum class SettingsPage { MAIN, QUALITY, LANGUAGE, REMOVE, AUDIO_LANG, TEXT_LANG, UPDATE }
+    enum class SettingsPage { MAIN, QUALITY, LANGUAGE, SUBSCRIPTION, REMOVE, AUDIO_LANG, TEXT_LANG, UPDATE }
 
     /** In the options panel: the panel itself, or the choice of sound or subtitle track. */
     enum class OptionsPage { MAIN, SOUND, SUBTITLES, SLEEP }
@@ -108,6 +111,7 @@ class WatchState(
         set(v) {
             if (v == Overlay.NONE) openedFrom.clear()
             shownOverlay = v
+            relock()
         }
 
     /** Opens [o] over what is open now (Back then returns to that). */
@@ -119,9 +123,17 @@ class WatchState(
     /** Closes what is open: back to what was under it, or to the picture. */
     private fun closeOverlay() {
         shownOverlay = openedFrom.removeLastOrNull() ?: Overlay.NONE
+        relock()
+    }
+
+    /** Back on the picture: what the PIN opened closes again, unless a locked channel is being watched. */
+    private fun relock() {
+        if (shownOverlay == Overlay.NONE && lock.ask == null && current?.let(lock::isLocked) != true) lock.close()
     }
     /** The channel whose menu is open in the channel list; [refocus]: the channel row to give the focus back to. */
     var menuFor by mutableStateOf<Lineup.Entry?>(null)
+    /** The group whose menu is open there (OK held on a group). */
+    var groupMenu by mutableStateOf<String?>(null)
     /** The channel whose programmes are shown (channel list → Right). */
     var scheduleFor by mutableStateOf<Lineup.Entry?>(null)
     /** The programme playing from the archive; null = live. [archiveTick] changes on every key, to show the bar. */
@@ -162,6 +174,10 @@ class WatchState(
         val m = menuFor
         val second = backTwice.isSecond(at)
         when {
+            lock.ask != null -> lock.cancel()
+            stillAsk -> stillHere()
+            followAsk != null -> followAsk = null
+            groupMenu != null -> groupMenu = null
             closeAsk -> stayOpen()
             liveAsk -> stayInArchive()
             m != null -> { menuFor = null; refocus = m.id }
@@ -171,6 +187,7 @@ class WatchState(
             reminderDue != null && overlay == Overlay.NONE -> dismissReminder()
             overlay == Overlay.NONE && archive != null -> backToLive()
             overlay == Overlay.OPTIONS && optionsPage != OptionsPage.MAIN -> optionsPage = OptionsPage.MAIN
+            overlay == Overlay.SETTINGS && settingsPage == SettingsPage.REMOVE -> settingsPage = SettingsPage.SUBSCRIPTION
             overlay == Overlay.SETTINGS && settingsPage != SettingsPage.MAIN -> settingsPage = SettingsPage.MAIN
             overlay == Overlay.GUIDE && guidePick != GuidePick.NONE -> guidePick = GuidePick.NONE
             overlay == Overlay.ORGANISE -> if (!organise.back()) closeOverlay()
@@ -192,6 +209,95 @@ class WatchState(
     fun askClose() { closeAsk = true }
 
     fun stayOpen() { closeAsk = false }
+
+    /** A question or the PIN is on screen, over what is open: it has the keys. */
+    val asking: Boolean get() = closeAsk || stillAsk || followAsk != null || lock.ask != null
+
+    // ---------------------------------------------------------------- still watching
+
+    /** Nobody touched the remote for hours: asked whether someone is watching ([StillWatching]). */
+    var stillAsk by mutableStateOf(false)
+        private set
+    private var stillAskedAt: Long? = null
+    private var lastKey = running()
+    private var onScreen = true
+
+    /** A key was pressed, whichever. */
+    fun touched() { lastKey = running() }
+
+    fun stillHere() {
+        stillAsk = false
+        stillAskedAt = null
+        touched()
+    }
+
+    /** Every half minute; a sleep timer that is set decides by itself. */
+    private fun checkWatching() {
+        if (!onScreen || sleep != null) return
+        when (StillWatching.step(running(), lastKey, stillAskedAt)) {
+            StillWatching.Step.NOTHING -> Unit
+            StillWatching.Step.ASK -> {
+                // Whatever was left open closes: the question is over the picture.
+                closeAsk = false
+                liveAsk = false
+                followAsk = null
+                menuFor = null
+                groupMenu = null
+                lock.cancel()
+                overlay = Overlay.NONE
+                stillAskedAt = running()
+                stillAsk = true
+                Log.i(TAG, "no key for hours: asked whether someone is watching")
+            }
+            StillWatching.Step.CLOSE -> sleepOver = true
+        }
+    }
+
+    /** The app leaves the screen (Home, standby): locked channels need the PIN again. */
+    fun offScreen() {
+        onScreen = false
+        stillHere()
+        lock.close()
+    }
+
+    /**
+     * The app is on screen again. True when another channel was started: the one before is locked, and does not come
+     * back without the PIN.
+     */
+    fun backOnScreen(): Boolean {
+        onScreen = true
+        touched()
+        dropOldSleep()
+        val e = current?.takeIf { lock.hides(it) } ?: return false
+        val next = previous?.takeIf { it.id in byId && !lock.hides(it) } ?: entries.firstOrNull { !lock.hides(it) }
+        Log.i(TAG, "back on screen: ${numberOf(e)} is locked, ${if (next != null) "another channel plays" else "nothing plays"}")
+        if (next != null) play(next)
+        return true
+    }
+
+    // ---------------------------------------------------------------- locked channels
+
+    val lock = ChannelLock(prefs)
+
+    fun toggleLock(e: Lineup.Entry) {
+        menuFor = null
+        refocus = e.id
+        lock.need { lock.toggle(e); applyLocks() }
+    }
+
+    fun toggleGroupLock(g: String) {
+        groupMenu = null
+        lock.need { lock.toggleGroup(g); applyLocks() }
+    }
+
+    /** Which channels are locked now; they are not among the last ones watched, and the app does not start on one. */
+    private fun applyLocks() {
+        lock.cover(entries + offEntries, arrangement.own.associate { OWN + it.name to it.ids })
+        if (!lock.any) return
+        val left = recent.filterNot { id -> byId[id]?.let(lock::isLocked) == true }
+        if (left != recent) { recent = left; prefs.recent = left }
+        if (prefs.lastChannel?.let { byId[it] }?.let(lock::isLocked) == true) { prefs.lastChannel = null; prefs.lastVersions = null }
+    }
 
     // ---------------------------------------------------------------- sleep timer
 
@@ -236,10 +342,12 @@ class WatchState(
     fun sleepAfter(p: Programme) = startSleep(SleepTimer.untilEnd(p.stop, System.currentTimeMillis(), running()))
 
     /** The app is on screen again: a timer that ran out in standby is dropped. */
-    fun dropOldSleep() { if (sleep?.isStale(running()) == true) stopSleep() }
+    private fun dropOldSleep() { if (sleep?.isStale(running()) == true) stopSleep() }
 
     /** A reminder is still to come: it is only said while the app is open. */
-    val reminderAhead: Boolean get() = reminders.any { it.start > System.currentTimeMillis() }
+    val reminderAhead: Boolean get() = System.currentTimeMillis().let { now ->
+        reminders.any { it.start > now } || follows.any { f -> byId[f.channel]?.let { e -> episodes(e).any { it > now } } == true }
+    }
 
     var playerState by mutableStateOf(TvPlayer.State.CONNECTING)
     var videoAspect by mutableStateOf(16f / 9f)
@@ -321,6 +429,9 @@ class WatchState(
                 Log.i(TAG, "lineup parts: read ${t1 - t0} ms, countries ${t2 - t1} ms, merge ${android.os.SystemClock.elapsedRealtime() - t2} ms")
                 Triple(list, list.flatMap { it.groups }.distinct(), list.map { it.region }.distinct().size)
             }
+            // Channels that were not there before (another country, new at the provider) are not in the guide yet.
+            val known = lineup.mapTo(HashSet()) { it.id }
+            val more = known.isNotEmpty() && list.any { it.id !in known }
             lineup = list
             providerGroups = groupList
             regions = withContext(Dispatchers.IO) {
@@ -332,21 +443,26 @@ class WatchState(
             oneRegion = regionCount <= 1
             loading = false
             Log.i(TAG, "lineup: ${entries.size} channels (${offEntries.size} off) in ${groups.size} groups, ${android.os.SystemClock.elapsedRealtime() - started} ms")
-            val last = prefs.lastChannel?.let { id -> entries.firstOrNull { it.id == id } }
+            val last = prefs.lastChannel?.let { id -> byId[id] }?.takeIf { !lock.hides(it) }
             // At start the list opens on the favourites when there are any; otherwise where it was last.
             group = if (replay && favourites.any { it in byId }) FAVOURITES else prefs.lastGroup?.takeIf { it in groups || it == FAVOURITES || it == RECENT }
-            loadGuide(entries)
+            loadGuide(entries, force = more)
             val wanted = openAfterLoad?.takeIf { it.channel in byId }
             openAfterLoad = null
+            val start = last ?: entries.firstOrNull { !lock.hides(it) }
             when {
-                wanted != null -> open(wanted)
+                wanted != null -> {
+                    // A locked one asks for the PIN: something plays meanwhile.
+                    if (byId[wanted.channel]?.let(lock::hides) == true) start?.let { play(it) }
+                    open(wanted)
+                }
                 // Already playing from the quick start: only show what it is.
                 quick && last != null && prefs.lastVersions != null -> {
                     current = last
                     if (recent.firstOrNull() != last.id) { recent = (listOf(last.id) + (recent - last.id)).take(RECENT_SIZE); prefs.recent = recent }
                     showInfo()
                 }
-                replay -> (last ?: entries.firstOrNull())?.let { play(it, showInfo = true) }
+                replay -> start?.let { play(it, showInfo = true) }
                 else -> current = last ?: current
             }
         }
@@ -354,9 +470,9 @@ class WatchState(
 
     fun numberOf(e: Lineup.Entry): Int = numbers[e.id] ?: 0
 
-    /** What is on now on [e], and what follows (nulls without a guide). */
+    /** What is on now on [e], and what follows (nulls without a guide, and for a locked channel). */
     fun nowAndNext(e: Lineup.Entry): Pair<com.tinteractive.mytvlive.data.Programme?, com.tinteractive.mytvlive.data.Programme?> =
-        guide?.nowAndNext(e.epgId, e.name, clock) ?: (null to null)
+        guide?.takeIf { !lock.hides(e) }?.nowAndNext(e.epgId, e.name, clock) ?: (null to null)
 
     /**
      * The guide: the one kept on the TV at once, a new one in the background when it is older than [GUIDE_MAX_AGE_MS]
@@ -370,12 +486,15 @@ class WatchState(
                     delay(CLOCK_STEP_MS - System.currentTimeMillis() % CLOCK_STEP_MS)
                     clock = System.currentTimeMillis()
                     checkReminders()
+                    checkWatching()
+                    // Not while a list is open: its groups would change under the keys.
+                    if (overlay == Overlay.NONE) findGenres()
                 }
             }
         }
         scope.launch {
             val kept = withContext(Dispatchers.IO) { store.guide(playlist.id) }
-            if (kept != null) guide = kept
+            if (kept != null) { guide = kept; findGenres() }
             val now = System.currentTimeMillis()
             if (!force && kept != null && now - kept.fetchedAt < GUIDE_MAX_AGE_MS) return@launch
             guideLoading = true
@@ -388,14 +507,63 @@ class WatchState(
             } finally {
                 guideLoading = false
             }
-            if (fresh != null) guide = fresh
+            if (fresh != null) { guide = fresh; findGenres() }
         }
+    }
+
+    // ---------------------------------------------------------------- on now, by genre
+
+    /** Per genre group ([GENRE] and the genre) the channels with such a programme on now; empty when the guide has no genres. */
+    var genreNow by mutableStateOf<Map<String, List<Lineup.Entry>>>(emptyMap())
+        private set
+    private var genreJob: Job? = null
+    /** The channels whose programmes have genres, with those programmes: looked up once per guide and list. */
+    private var genreChannels: List<Pair<Lineup.Entry, List<Programme>>> = emptyList()
+    private var genreGuide: com.tinteractive.mytvlive.data.Guide? = null
+    private var genreEntries: List<Lineup.Entry>? = null
+
+    private fun findGenres() {
+        val g = guide ?: return
+        val list = entries
+        val now = System.currentTimeMillis()
+        genreJob?.cancel()
+        genreJob = scope.launch {
+            val same = genreGuide === g && genreEntries === list
+            val (channels, found) = withContext(Dispatchers.Default) {
+                val channels = if (same) genreChannels
+                else list.map { it to g.programmes(it.epgId, it.name) }.filter { (_, ps) -> ps.any { it.genre.isNotEmpty() } }
+                val kinds = HashMap<String, Genre?>()
+                val byGenre = channels.mapNotNull { (e, ps) ->
+                    val p = ps.firstOrNull { now < it.stop }?.takeIf { it.start <= now }
+                    p?.let { kinds.getOrPut(it.genre) { Genre.of(it.genre) } }?.let { it to e }
+                }.groupBy({ it.first }, { it.second })
+                channels to Genre.SHOWN.mapNotNull { k -> byGenre[k]?.let { GENRE + k.name to it } }.toMap()
+            }
+            genreChannels = channels
+            genreGuide = g
+            genreEntries = list
+            if (found != genreNow) genreNow = found
+        }
+    }
+
+    /** The genre a group key stands for; null for any other group. */
+    fun genreOf(g: String?): Genre? = g?.takeIf { it.startsWith(GENRE) }?.let { Genre.valueOf(it.removePrefix(GENRE)) }
+
+    /**
+     * The groups to choose from, in the channel list and the guide: Favourites and Recent when they have channels, all
+     * channels, the viewer's own groups, what is on now by genre, the provider's groups.
+     */
+    val allGroups: List<String?> get() {
+        val (own, provided) = groups.partition(::isOwnGroup)
+        return listOfNotNull(FAVOURITES.takeIf { favourites.isNotEmpty() }, RECENT.takeIf { recent.isNotEmpty() }) +
+            listOf(null) + own + genreNow.keys + provided
     }
 
     fun channelsIn(g: String?): List<Lineup.Entry> = when {
         g == null -> entries
         g == FAVOURITES -> favourites.mapNotNull { byId[it] }
         g == RECENT -> recent.mapNotNull { byId[it] }
+        g.startsWith(GENRE) -> genreNow[g].orEmpty().filter { it.id in byId && !lock.hides(it) }
         isOwnGroup(g) -> arrangement.own.firstOrNull { OWN + it.name == g }?.ids?.mapNotNull { byId[it] }.orEmpty()
         else -> entries.filter { g in it.groups }
     }
@@ -421,6 +589,7 @@ class WatchState(
         m[RECENT] = channelsIn(RECENT).size
         for (e in entries) for (g in e.groups) m[g] = (m[g] ?: 0) + 1
         arrangement.own.forEach { g -> m[OWN + g.name] = channelsIn(OWN + g.name).size }
+        genreNow.keys.forEach { m[it] = channelsIn(it).size }
         return m
     }
 
@@ -463,6 +632,7 @@ class WatchState(
                 val earlier = ArrayList<Pair<Lineup.Entry, Programme>>()
                 if (g != null) {
                     for (e in list) {
+                        if (lock.hides(e)) continue
                         for (p in g.programmes(e.epgId, e.name)) {
                             if (!fold(p.title).contains(key)) continue
                             if (p.stop > now) coming += e to p else if (canCatchUp(e, p)) earlier += e to p
@@ -491,6 +661,8 @@ class WatchState(
         byId = shown.associateBy { it.id }
         val used = shown.flatMapTo(HashSet()) { it.groups }
         groups = arrangement.own.filter { g -> g.ids.any { it in byId } }.map { OWN + it.name } + providerGroups.filter { it in used }
+        applyLocks()
+        findGenres()
     }
 
     private fun rearrange(a: com.tinteractive.mytvlive.data.Arrangement) {
@@ -507,8 +679,9 @@ class WatchState(
 
     fun openOrganise(focus: Lineup.Entry? = null) {
         menuFor = null
-        organise.open(focus)
-        open(Overlay.ORGANISE)
+        val show = { organise.open(focus); open(Overlay.ORGANISE) }
+        // With locks the PIN too: taking a channel out of a locked group would unlock it.
+        if (lock.any) lock.need(show) else show()
     }
 
     /** [block] (ids, in order) put at place [at] among the other channels of [view] (all, favourites, an own group). */
@@ -663,7 +836,7 @@ class WatchState(
 
     /** Today's and earlier programmes of [e] (as far back as the guide goes), and the next day's. */
     fun scheduleOf(e: Lineup.Entry): List<Programme> = guide?.programmes(e.epgId, e.name)
-        ?.filter { it.stop > clock - CATCH_UP_DEFAULT_DAYS * DAY_MS && it.start < clock + DAY_MS }.orEmpty()
+        ?.filter { !lock.hides(e) && it.stop > clock - CATCH_UP_DEFAULT_DAYS * DAY_MS && it.start < clock + DAY_MS }.orEmpty()
 
     /** Whether [p] on [e] can be watched from the archive: started already, and within the channel's catch-up days. */
     fun canCatchUp(e: Lineup.Entry, p: Programme): Boolean {
@@ -694,6 +867,12 @@ class WatchState(
 
     /** Plays [p] of [e] from the archive (also the programme on now, from its start). */
     fun playArchive(e: Lineup.Entry, p: Programme, from: Long = 0L, pause: Boolean = false) {
+        if (lock.hides(e)) {
+            overlay = Overlay.NONE
+            lock.need { playArchive(e, p, from, pause) }
+            return
+        }
+        if (!lock.isLocked(e)) lock.close()
         val was = paused
         paused = pause
         if (!startArchive(e, p, from)) { paused = was; return }
@@ -926,17 +1105,24 @@ class WatchState(
             if (showInfo) showInfo()
             return
         }
+        // Locked: the PIN first. A channel without a lock ends what the PIN opened.
+        if (lock.hides(e)) { lock.need { play(e, inGroup, showInfo) }; return }
+        val locked = lock.isLocked(e)
+        if (!locked) lock.close()
         if (e != current) previous = current
         current = e
         archive = null
         paused = false
         player.exo.playWhenReady = true
         group = inGroup
-        prefs.lastChannel = e.id
         prefs.lastGroup = inGroup
-        prefs.lastVersions = e.versions
-        recent = (listOf(e.id) + (recent - e.id)).take(RECENT_SIZE)
-        prefs.recent = recent
+        // A locked channel leaves no trace: the app does not start on it, and it is not among the recent ones.
+        if (!locked) {
+            prefs.lastChannel = e.id
+            prefs.lastVersions = e.versions
+            recent = (listOf(e.id) + (recent - e.id)).take(RECENT_SIZE)
+            prefs.recent = recent
+        }
         player.play(e.versions.map(::urlOf))
         if (zaps < HINT_ZAPS) {
             zaps++
@@ -952,7 +1138,8 @@ class WatchState(
 
     /** Up/Down and CH+/−: the next or previous channel in the group, round at the ends (reversed when set so). */
     fun zap(delta: Int) {
-        val list = channelsIn(group).ifEmpty { entries }
+        // Locked channels are passed over: zapping never asks for the PIN.
+        val list = channelsIn(group).ifEmpty { entries }.filter { !lock.hides(it) }
         if (list.isEmpty()) return
         val i = list.indexOf(current).coerceAtLeast(0)
         play(list[(i + if (zapReverse) -delta else delta).mod(list.size)])
@@ -985,7 +1172,7 @@ class WatchState(
 
     /** All programmes of [e] (sorted), looked up once per guide. */
     fun programmesOf(e: Lineup.Entry): List<Programme> {
-        val g = guide ?: return emptyList()
+        val g = guide?.takeIf { !lock.hides(e) } ?: return emptyList()
         if (cachedGuide !== g) {
             programmeCache.clear()
             cachedGuide = g
@@ -1021,10 +1208,7 @@ class WatchState(
     /** The days the guide can show: a week back, three days ahead (as far as it is loaded), as offsets from today. */
     val guideDays: List<Int> get() = (-GUIDE_DAYS_BACK..GUIDE_DAYS_AHEAD).toList()
 
-    /** The groups the guide can show: Favourites and Recent when they have channels, all channels, the provider's. */
-    val guideGroups: List<String?> get() = listOfNotNull(
-        FAVOURITES.takeIf { favourites.isNotEmpty() }, RECENT.takeIf { recent.isNotEmpty() },
-    ) + listOf(null) + groups
+    val guideGroups: List<String?> get() = allGroups
 
     /** The day in view, as an offset from today. */
     fun guideDay(): Int {
@@ -1170,7 +1354,6 @@ class WatchState(
         }
     }
 
-    /** OK in the grid: an earlier programme the archive has plays from there; anything else plays the channel live. */
     // ---------------------------------------------------------------- reminders
 
     /** Programmes the viewer wants to be told about (set with OK on a programme that has not begun). */
@@ -1181,9 +1364,75 @@ class WatchState(
     var reminderDue by mutableStateOf<com.tinteractive.mytvlive.data.Reminder?>(null)
         private set
 
-    fun hasReminder(e: Lineup.Entry, p: Programme): Boolean = com.tinteractive.mytvlive.data.Reminders.has(reminders, e.id, p.start)
+    fun hasReminder(e: Lineup.Entry, p: Programme): Boolean =
+        com.tinteractive.mytvlive.data.Reminders.has(reminders, e.id, p.start) || p.start in episodes(e)
 
-    fun toggleReminder(e: Lineup.Entry, p: Programme) {
+    /** Programmes the viewer follows: a reminder for every episode ([Follows]). */
+    var follows by mutableStateOf(Follows.read(prefs.follows))
+        private set
+
+    private fun saveFollows(list: List<Follow>) { follows = list; prefs.follows = Follows.write(list) }
+
+    /** When the coming episodes begin of what is followed on [e]; kept until the guide, the clock or the choice changes. */
+    private fun episodes(e: Lineup.Entry): Set<Long> {
+        val mine = follows.filter { it.channel == e.id }
+        if (mine.isEmpty()) return emptySet()
+        val at = Triple(guide, follows, clock)
+        if (at != episodesAt) { episodesAt = at; episodesOf.clear() }
+        return episodesOf.getOrPut(e.id) { mine.flatMapTo(HashSet()) { Follows.starts(it, programmesOf(e), clock) } }
+    }
+
+    private var episodesAt: Triple<Any?, Any?, Long>? = null
+    private val episodesOf = HashMap<String, Set<Long>>()
+
+    fun followOf(e: Lineup.Entry, p: Programme): Follow? = Follows.of(follows, e.id, p.title)
+
+    /** Asked with a reminder: only this time, or every episode? */
+    var followAsk by mutableStateOf<Pair<Lineup.Entry, Programme>?>(null)
+        private set
+
+    /** OK on a programme that has not begun: takes its reminder away, or asks which one to set. */
+    fun remind(e: Lineup.Entry, p: Programme) {
+        when {
+            p.start <= System.currentTimeMillis() -> Unit
+            followOf(e, p) != null -> toggleFollow(e, p)
+            com.tinteractive.mytvlive.data.Reminders.has(reminders, e.id, p.start) -> toggleReminder(e, p)
+            else -> followAsk = e to p
+        }
+    }
+
+    fun remindOnce() { followAsk?.let { (e, p) -> toggleReminder(e, p) }; followAsk = null }
+
+    fun remindAlways() { followAsk?.let { (e, p) -> toggleFollow(e, p) }; followAsk = null }
+
+    fun toggleFollow(e: Lineup.Entry, p: Programme) {
+        val f = followOf(e, p)
+        if (f != null) return saveFollows(follows - f)
+        // Followed while it is on: this episode needs no telling any more, nor do its repeats.
+        val new = Follow(e.id, p.title).let { if (p.start <= System.currentTimeMillis()) Follows.told(it, p) else it }
+        saveFollows(Follows.add(follows, new))
+        val key = Follows.key(p.title)
+        reminders = reminders.filterNot { it.channel == e.id && Follows.key(it.title) == key }
+        prefs.reminders = com.tinteractive.mytvlive.data.Reminders.write(reminders)
+    }
+
+    /** The episode of a followed programme that begins now, told once; not when its channel is already on. */
+    private fun dueEpisode(now: Long): com.tinteractive.mytvlive.data.Reminder? {
+        for (f in follows) {
+            val e = byId[f.channel] ?: continue
+            val list = programmesOf(e)
+            val start = Follows.starts(f, list, now).firstOrNull { now >= it - com.tinteractive.mytvlive.data.Reminders.LEAD_MS } ?: continue
+            if (!told.add(e.id to start)) continue
+            val p = list.first { it.start == start }
+            saveFollows(follows.map { if (it === f) Follows.told(f, p) else it })
+            if (e != current || archive != null) return com.tinteractive.mytvlive.data.Reminder(e.id, start, p.title)
+        }
+        return null
+    }
+
+    private val told = HashSet<Pair<String, Long>>()
+
+    private fun toggleReminder(e: Lineup.Entry, p: Programme) {
         if (p.start <= System.currentTimeMillis()) return
         reminders = com.tinteractive.mytvlive.data.Reminders.toggle(reminders, com.tinteractive.mytvlive.data.Reminder(e.id, p.start, p.title))
         prefs.reminders = com.tinteractive.mytvlive.data.Reminders.write(reminders)
@@ -1194,20 +1443,19 @@ class WatchState(
 
     /** Every half minute: says the reminder that is due (once), and forgets the ones that were missed. */
     private fun checkReminders() {
-        if (reminders.isEmpty()) return
+        if (reminders.isEmpty() && follows.isEmpty()) return
         val now = System.currentTimeMillis()
-        val due = com.tinteractive.mytvlive.data.Reminders.due(reminders, now)?.takeIf { it.channel in byId }
+        val due = com.tinteractive.mytvlive.data.Reminders.due(reminders, now)?.takeIf { r -> byId[r.channel]?.let { !lock.hides(it) } == true }
         val left = com.tinteractive.mytvlive.data.Reminders.after(reminders, due, now)
         if (left != reminders) {
             reminders = left
             prefs.reminders = com.tinteractive.mytvlive.data.Reminders.write(left)
         }
-        if (due != null) {
-            reminderDue = due
-            scope.launch {
-                delay(REMINDER_SHOWN_MS)
-                if (reminderDue == due) reminderDue = null
-            }
+        val say = due ?: dueEpisode(now) ?: return
+        reminderDue = say
+        scope.launch {
+            delay(REMINDER_SHOWN_MS)
+            if (reminderDue == say) reminderDue = null
         }
     }
 
@@ -1220,12 +1468,13 @@ class WatchState(
 
     fun dismissReminder() { reminderDue = null }
 
+    /** OK in the grid: an earlier programme the archive has plays from there; anything else plays the channel live. */
     private fun guideOk() {
         val e = guideRows.getOrNull(guideRow) ?: return
         val p = GuideMath.programmeAt(programmesOf(e), guideAt)
         if (p != null && p.start > System.currentTimeMillis()) {
             // Not begun yet: OK sets (or removes) a reminder.
-            toggleReminder(e, p)
+            remind(e, p)
         } else if (p != null && p.stop <= System.currentTimeMillis() && canCatchUp(e, p)) {
             playArchive(e, p)
         } else {
@@ -1247,6 +1496,12 @@ class WatchState(
         settingsFrom = SettingsPage.MAIN
         open(Overlay.SETTINGS)
     }
+
+    /** The subscription whose page is open there. */
+    var settingsPlaylist by mutableStateOf("")
+        private set
+
+    fun openSubscription(id: String) { settingsPlaylist = id; openSettingsPage(SettingsPage.SUBSCRIPTION) }
 
     fun openSettingsPage(page: SettingsPage) { settingsFrom = page; settingsPage = page }
 
@@ -1351,6 +1606,8 @@ class WatchState(
         const val OFF = "\u0000off"
         /** Own groups are keyed by this before their name (provider groups never start with it). */
         const val OWN = "\u0001"
+        /** What is on now, by genre: this before the genre's name. */
+        const val GENRE = "\u0002"
         private const val MAX_GROUP_NAME = 40
         private const val HINT_ZAPS = 150
         /** The guide's toolbar: a day back, a day on, group, now. */

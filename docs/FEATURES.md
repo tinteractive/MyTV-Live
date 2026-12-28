@@ -8,6 +8,9 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - **From your phone:** the TV shows a QR code; scan it and fill in the details on your phone instead of with the remote.
 - Channels are refreshed once a day and the TV guide twice a day, in the background, while you keep watching.
 - The password and the link are stored encrypted on the TV.
+- **More than one subscription:** add as many as you like in Settings → Subscription and choose which one to watch with.
+  One is in use at a time. Each keeps its own countries, order and guide; favourites, reminders and locked channels are
+  for all of them.
 - Large lists are fine: tens of thousands of channels load in seconds.
 - **Demo:** no subscription at hand? The demo has made-up channels with a guide and catch-up, all playing one open
   film, so you can try everything first.
@@ -33,15 +36,23 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - When a stream stops, MyTV Live connects again by itself.
 - **Sleep timer:** after 30, 60 or 90 minutes, or when the programme ends, MyTV Live closes. It says so a minute before:
   OK watches 30 minutes longer, Back stops the timer.
+- **Are you still watching?** After four hours without a key MyTV Live asks, and closes when nobody answers within five
+  minutes.
 - A channel that your provider lists several times (SD, HD, 4K) is **one channel** in the list; you choose which
   quality to prefer.
 
 ## Channel list
 
 - Groups from your provider, **Favourites**, **Recent** and all channels.
+- **On now by genre:** *On now: films*, *series*, *sport*, *news*, *kids*, *documentaries* and *music*, when your guide
+  gives genres.
 - Every channel with what is on now, how far it is, and what comes next.
 - **Search** shows results while you type.
-- Hold OK (or press Menu) on a channel: favourite, switch off, organise.
+- Hold OK (or press Menu) on a channel: favourite, switch off, lock, organise.
+- **PIN:** lock a channel, or hold OK on a group to lock all of it. The first time you choose a PIN of four digits. Locked
+  channels are passed over while zapping, do not show what is on, and play after the PIN, until you go to a channel
+  without a lock or leave the app. It is a simple lock for at home. Unlocking the last one also removes the PIN.
+  Forgotten it? Removing the last subscription (or the app's data) also removes the locks.
 
 ![The channel list with groups](screenshots/channels.png)
 
@@ -51,6 +62,9 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - Jump a day, to now, or to a group.
 - **Reminders:** OK on a programme that has not begun sets a reminder (a small bell). Two minutes before it begins,
   MyTV Live tells you, whatever you are watching, and OK takes you there. Reminders work while the app is open.
+- **Follow a programme:** choose *Every episode* for a reminder each time, on that channel. For what is on now it is in
+  Options (▶). "S2 E5", "(5/12)" or a time in the title does not matter, and repeats are left out when the guide numbers
+  the episodes. OK on a coming episode stops following.
 - Channels with **catch-up** (marked ↺) play programmes from the past, or the current programme **from the start**.
   MyTV Live asks before it leaves a programme you are watching back.
 
@@ -70,8 +84,8 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - **Countries:** lists often carry channels from dozens of countries; choose the ones you want to see.
 - **Organise channels:** move channels, switch them off, and make your own groups, on the TV or on your phone.
 - **Back up and restore:** the phone page of *Organise channels* saves your order, groups, favourites, countries and
-  settings as one file on your phone, and puts it back on a new TV or after installing again. Your subscription is not
-  in the file.
+  settings as one file on your phone, and puts it back on a new TV or after installing again. Your subscription, PIN and
+  locks are not in the file.
 
 ## With your home screen
 

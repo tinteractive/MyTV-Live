@@ -7,9 +7,11 @@ import java.io.DataOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 
-/** One programme: times in epoch millis. */
-/** [genre]: the guide's first category for the programme ("Film", "Sport"), when it gives one. */
-data class Programme(val start: Long, val stop: Long, val title: String, val desc: String = "", val genre: String = "")
+/**
+ * One programme: times in epoch millis. [genre]: the guide's first category for it ("Film", "Sport"), when it gives
+ * one; [episode]: "season.episode" or the episode's number, when the guide numbers them ([Follows.number]).
+ */
+data class Programme(val start: Long, val stop: Long, val title: String, val desc: String = "", val genre: String = "", val episode: String = "")
 
 /**
  * The TV guide for the channels shown: programmes per guide channel id, and the guide's channel names (as
@@ -36,27 +38,30 @@ class Guide(val byChannel: Map<String, List<Programme>>, val idByName: Map<Strin
         d.writeInt(byChannel.size)
         byChannel.forEach { (id, list) ->
             d.writeUTF(id); d.writeInt(list.size)
-            list.forEach { p -> d.writeLong(p.start); d.writeLong(p.stop); d.writeUTF(p.title); d.writeUTF(p.desc); d.writeUTF(p.genre) }
+            list.forEach { p -> d.writeLong(p.start); d.writeLong(p.stop); d.writeUTF(p.title); d.writeUTF(p.desc); d.writeUTF(p.genre); d.writeUTF(p.episode) }
         }
         d.flush()
     }
 
     companion object {
-        /** 2: with the genre. A guide kept by an earlier version (1) is still read, without genres. */
-        private const val VERSION = 2
-        private const val WITHOUT_GENRE = 1
+        /** 2: with the genre; 3: with the episode. A guide kept by an earlier version is still read, without those. */
+        private const val VERSION = 3
+        private const val WITH_GENRE = 2
+        private const val FIRST = 1
 
         fun read(input: InputStream): Guide? {
             val d = DataInputStream(input)
             val version = d.readInt()
-            if (version != VERSION && version != WITHOUT_GENRE) return null
+            if (version !in FIRST..VERSION) return null
             val at = d.readLong()
             val names = HashMap<String, String>()
             repeat(d.readInt()) { names[d.readUTF()] = d.readUTF() }
             val by = HashMap<String, List<Programme>>()
             repeat(d.readInt()) {
                 val id = d.readUTF()
-                by[id] = List(d.readInt()) { Programme(d.readLong(), d.readLong(), d.readUTF(), d.readUTF(), if (version == VERSION) d.readUTF() else "") }
+                by[id] = List(d.readInt()) {
+                    Programme(d.readLong(), d.readLong(), d.readUTF(), d.readUTF(), if (version >= WITH_GENRE) d.readUTF() else "", if (version >= VERSION) d.readUTF() else "")
+                }
             }
             return Guide(by, names, at)
         }
@@ -85,6 +90,7 @@ object XmlTv {
         var title = ""
         var desc = ""
         var genre = ""
+        var episode = ""
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.START_TAG) {
@@ -99,16 +105,20 @@ object XmlTv {
                         start = time(parser.getAttributeValue(null, "start"))
                         stop = time(parser.getAttributeValue(null, "stop"))
                         progChannel = id.takeIf { (it in wantedIds || it in matchedIds) && stop > from && start < to && start > 0 }
-                        title = ""; desc = ""; genre = ""
+                        title = ""; desc = ""; genre = ""; episode = ""
                     }
                     "title" -> if (progChannel != null && title.isEmpty()) title = parser.nextText().trim()
                     "desc" -> if (progChannel != null && desc.isEmpty()) desc = parser.nextText().trim().take(MAX_DESC)
                     "category" -> if (progChannel != null && genre.isEmpty()) genre = parser.nextText().trim().take(MAX_GENRE)
+                    "episode-num" -> if (progChannel != null && episode.isEmpty()) {
+                        val system = parser.getAttributeValue(null, "system").orEmpty()
+                        episode = Follows.number(system, parser.nextText())
+                    }
                 }
             } else if (event == XmlPullParser.END_TAG) {
                 when (parser.name) {
                     "channel" -> channelId = null
-                    "programme" -> progChannel?.let { id -> byChannel.getOrPut(id) { ArrayList() } += Programme(start, if (stop > start) stop else start, title, desc, genre) }
+                    "programme" -> progChannel?.let { id -> byChannel.getOrPut(id) { ArrayList() } += Programme(start, if (stop > start) stop else start, title, desc, genre, episode) }
                 }
             }
             event = parser.next()
