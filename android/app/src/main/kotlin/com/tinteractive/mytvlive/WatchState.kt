@@ -154,13 +154,17 @@ class WatchState(
 
     /**
      * Back: closes the innermost thing open (a channel's menu, the list or a card); on the bare picture it opens the
-     * TV guide (the channel list when the subscription has no guide).
+     * TV guide (the channel list when the subscription has no guide). Twice quickly on the picture: asks whether to
+     * close the app. [at]: the key event's time.
      */
-    fun back() {
+    fun back(at: Long = android.os.SystemClock.uptimeMillis()) {
         val m = menuFor
+        val second = backTwice.isSecond(at)
         when {
+            closeAsk -> stayOpen()
             liveAsk -> stayInArchive()
             m != null -> { menuFor = null; refocus = m.id }
+            second && (overlay == Overlay.GUIDE && guidePick == GuidePick.NONE || overlay == Overlay.LIST) -> { overlay = Overlay.NONE; askClose() }
             overlay == Overlay.SCHEDULE || overlay == Overlay.SEARCH -> overlay = Overlay.LIST
             reminderDue != null && overlay == Overlay.NONE -> dismissReminder()
             overlay == Overlay.NONE && archive != null -> backToLive()
@@ -169,10 +173,27 @@ class WatchState(
             overlay == Overlay.GUIDE && guidePick != GuidePick.NONE -> guidePick = GuidePick.NONE
             overlay == Overlay.ORGANISE -> if (!organise.back()) closeOverlay()
             overlay != Overlay.NONE -> closeOverlay()
-            guide != null || guideLoading -> openGuide()
-            else -> overlay = Overlay.LIST
+            else -> {
+                backTwice.first(at)
+                if (guide != null || guideLoading) openGuide() else overlay = Overlay.LIST
+            }
         }
     }
+
+    /** The first Back on the picture opens the guide at once; a second right after it asks about closing. */
+    private val backTwice = DoublePress(BACK_TWICE_MS)
+
+    /** Asked whether to close the app (Back twice, or Settings), over what is open. */
+    var closeAsk by mutableStateOf(false)
+        private set
+
+    fun askClose() { closeAsk = true }
+
+    fun stayOpen() { closeAsk = false }
+
+    /** A reminder is still to come: it is only said while the app is open. */
+    val reminderAhead: Boolean get() = reminders.any { it.start > System.currentTimeMillis() }
+
     var playerState by mutableStateOf(TvPlayer.State.CONNECTING)
     var videoAspect by mutableStateOf(16f / 9f)
     /** Changes on every zap: the info bar shows for a few seconds after each. */
@@ -1252,6 +1273,8 @@ class WatchState(
         /** The guide's toolbar: a day back, a day on, group, now. */
         private const val TOOLS = 4
         private const val INFO_MS = 4_000L
+        /** Back twice within this time on the picture: the question whether to close the app. */
+        private const val BACK_TWICE_MS = 1_000L
         /** Picture subtitles are prepared for a 1080p screen (the TV's own scaling does the rest). */
         private const val SCREEN_W = 1920f
         private const val SCREEN_H = 1080f

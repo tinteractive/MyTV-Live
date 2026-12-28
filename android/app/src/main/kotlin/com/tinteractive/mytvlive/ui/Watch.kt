@@ -77,11 +77,12 @@ import kotlinx.coroutines.delay
 /**
  * Watching: the picture full screen; the info bar after each zap; the channel list (OK) on the left over the picture.
  * Keys while watching: Up/Down and CH+/− zap through the group, Left goes back to the previous channel, OK opens the
- * channel list, Back the TV guide (the picture continues in a window there), digits type a channel number.
+ * channel list, Back the TV guide (the picture continues in a window there), Back twice quickly asks whether to close
+ * the app, digits type a channel number.
  */
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
+fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> Unit) {
     val root = remember { FocusRequester() }
     // [0] OK pressed on the picture, [1] the press became a hold (programme info instead of the channel list).
     val okDown = remember { booleanArrayOf(false, false) }
@@ -94,10 +95,11 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
             // Back is handled here, before the focused item sees it: inside a list Compose would use it to leave the list.
             .onPreviewKeyEvent { e ->
                 if (e.key != Key.Back) return@onPreviewKeyEvent false
-                if (e.type == KeyEventType.KeyUp) w.back()
+                if (e.type == KeyEventType.KeyUp) w.back(e.nativeKeyEvent.eventTime)
                 true
             }
             .onKeyEvent { e ->
+                if (w.closeAsk) return@onKeyEvent false
                 // Programme information closes with any key; OK only closes it, other keys also do their own thing.
                 if (w.overlay == Overlay.INFO && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
                     w.overlay = Overlay.NONE
@@ -139,7 +141,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
             )
         }
         // Not under a menu: they would show through its glass.
-        if (w.overlay == Overlay.NONE) Subtitles(w)
+        if (w.overlay == Overlay.NONE && !w.closeAsk) Subtitles(w)
         if (!inGuide && w.overlay != Overlay.ORGANISE) Status(w)
         if (w.typed.isNotEmpty()) {
             Glass(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 48.dp), radius = 18.dp) {
@@ -169,9 +171,12 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer) {
             Overlay.SEARCH -> SearchPanel(w)
             Overlay.NONE -> Unit
         }
+        if (w.closeAsk) CloseAsk(w, onClose)
     }
     }
-    LaunchedEffect(w.overlay, w.liveAsk) { if (w.overlay == Overlay.NONE && !w.liveAsk) runCatching { root.requestFocus() } }
+    LaunchedEffect(w.overlay, w.liveAsk, w.closeAsk) {
+        if (w.overlay == Overlay.NONE && !w.liveAsk && !w.closeAsk) runCatching { root.requestFocus() }
+    }
 }
 
 /**
@@ -314,7 +319,7 @@ private fun NotPlaying(w: WatchState) {
             delay(ONLINE_CHECK_MS)
         }
     }
-    if (w.overlay != Overlay.NONE) return
+    if (w.overlay != Overlay.NONE || w.closeAsk) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Glass(Modifier.width(520.dp)) {
             Column(Modifier.padding(horizontal = 26.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -782,6 +787,34 @@ private fun LiveAsk(w: WatchState) {
                     PillButton(stringResource(R.string.live_ask_stay), w::stayInArchive, focusRequester = stay)
                     PillButton(stringResource(R.string.archive_live), w::backToLive)
                 }
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { stay.requestFocus() }
+    }
+}
+
+/**
+ * Closing the app, asked first (Back twice on the picture, or Settings). The focus starts on staying and does not
+ * leave the card for the screen under it; Back also stays.
+ */
+@Composable
+private fun CloseAsk(w: WatchState, onClose: () -> Unit) {
+    val stay = remember { FocusRequester() }
+    val overPicture = w.overlay == Overlay.NONE
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (overPicture) 0.45f else 0.62f)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(560.dp).clip(RoundedCornerShape(28.dp)).background(TILE_DARK).padding(horizontal = 28.dp, vertical = 24.dp)
+                .focusProperties { onExit = { cancelFocusChange() } }.focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BasicText(stringResource(R.string.close_title), style = T.ui(18, FontWeight.Bold))
+            if (w.reminderAhead) BasicText(stringResource(R.string.close_reminder), style = T.ui(13, color = T.dim))
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PillButton(stringResource(if (overPicture) R.string.close_stay else R.string.cancel), w::stayOpen, focusRequester = stay)
+                PillButton(stringResource(R.string.close_yes), onClose, icon = "power")
             }
         }
     }

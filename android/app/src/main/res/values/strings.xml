@@ -297,6 +297,10 @@
     <string name="live_ask_title">Back to live TV?</string>
     <string name="live_ask_text">You are watching back: %1$s</string>
     <string name="live_ask_stay">Keep watching back</string>
+    <string name="close_title">Close MyTV Live?</string>
+    <string name="close_reminder">You have set a reminder. It only appears while the app is open.</string>
+    <string name="close_stay">Keep watching</string>
+    <string name="close_yes">Close</string>
     <string name="upd_view">View</string>
     <string name="upd_later">Later</string>
     <string name="upd_you_have">You have version %1$s</string>
@@ -359,6 +363,8 @@
     <string name="set_zap_sub">Which way ▲ and ▼ go through the channels</string>
     <string name="set_guide">Refresh TV guide</string>
     <string name="set_language_sub">Menus and texts of the app</string>
+    <string name="set_close">Close MyTV Live</string>
+    <string name="set_close_sub">Or press Back twice quickly while watching</string>
     <string name="set_about">About MyTV Live</string>
     <string name="set_about_sub">Version %1$s · what the app does and keeps</string>
     <string name="err_title">Could not load the channels</string>
