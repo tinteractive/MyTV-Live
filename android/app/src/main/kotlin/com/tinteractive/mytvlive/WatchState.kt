@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.tinteractive.mytvlive.data.Backup
 import com.tinteractive.mytvlive.data.Channel
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Playlist
@@ -290,7 +291,7 @@ class WatchState(
     val playlistId: String get() = playlist.id
 
     /** Reads the channels; [replay] starts the last channel (at start-up), otherwise the picture is left alone (after a refresh). */
-    fun load(replay: Boolean = true) {
+    fun load(replay: Boolean = true): Job {
         player.preferences(prefs.soundLanguage, prefs.subtitleLanguage)
         player.tunneling(prefs.tunneling)
         player.onArchiveEnd = { backToLive() }
@@ -300,7 +301,7 @@ class WatchState(
         val quick = replay && openAfterLoad == null
         if (quick) prefs.lastVersions?.let { versions -> player.play(versions.map(::urlOf)) }
         val started = android.os.SystemClock.elapsedRealtime()
-        scope.launch {
+        return scope.launch {
             // From disk only the first time: later loads (a refresh, another quality) keep the arrangement in memory,
             // so a change made meanwhile is not overwritten by the saved one.
             val arranged = if (arrangementRead) null else withContext(Dispatchers.IO) { store.arrangement(playlist.id) }
@@ -616,6 +617,42 @@ class WatchState(
         prefs.favourites = favourites
         rearrange(a.arrangement)
         Log.i(TAG, "organised from the phone: ${a.arrangement.order.size} in order, ${a.arrangement.off.size} off, ${a.arrangement.own.size} own groups")
+    }
+
+    /** What the viewer arranged and chose, as a file for the phone. */
+    fun backup(): String = Backup.write(
+        Backup.Content(
+            arrangement, favourites, store.organise(playlist.id),
+            Backup.Settings(prefs.language.orEmpty(), prefs.soundLanguage.orEmpty(), prefs.subtitleLanguage, prefs.quality, prefs.picture, prefs.zapReverse),
+        ),
+        com.tinteractive.mytvlive.BuildConfig.VERSION_NAME, java.time.Instant.now().toString(),
+    )
+
+    /** A file from the phone, read and checked (off the main thread); null when it is not one of this app. */
+    fun readBackup(json: String): Backup.Content? {
+        val c = Backup.read(json) ?: return null
+        // Countries this provider does not have would leave an empty list: the ones chosen here then stay.
+        val here = store.regions(playlist.id).orEmpty().mapTo(HashSet()) { it.key }
+        return if (c.countries?.let { o -> o.all || o.shown.any { it in here } } == true) c else c.copy(countries = null)
+    }
+
+    /**
+     * Puts a backup back in place of what is here (main thread); the picture goes on. Channels the provider does not
+     * have are kept out of sight, as after a refresh. The app language is the activity's ([Backup.Settings.language]).
+     */
+    fun restore(c: Backup.Content): Job {
+        favourites = c.favourites
+        prefs.favourites = favourites
+        rearrange(c.arrangement)
+        c.countries?.let { store.saveOrganise(playlist.id, it) }
+        val s = c.settings
+        Lineup.Preference.entries.firstOrNull { it.name == s.quality }?.let { quality = it; prefs.quality = it.name }
+        Picture.entries.firstOrNull { it.name == s.picture }?.let { picture = it; prefs.picture = it.name }
+        s.zapReverse?.let { zapReverse = it; prefs.zapReverse = it }
+        s.sound?.let { soundLanguage = it; prefs.soundLanguage = it.ifEmpty { null } }
+        s.subtitles?.let { subtitleLanguage = it; prefs.subtitleLanguage = it }
+        Log.i(TAG, "restored: ${c.arrangement.order.size} in order, ${favourites.size} favourites, countries ${if (c.countries != null) "taken over" else "kept"}")
+        return load(replay = false)   // also gives the player the languages
     }
 
     fun isFavourite(e: Lineup.Entry) = e.id in favourites

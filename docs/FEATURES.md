@@ -69,6 +69,9 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 
 - **Countries:** lists often carry channels from dozens of countries; choose the ones you want to see.
 - **Organise channels:** move channels, switch them off, and make your own groups, on the TV or on your phone.
+- **Back up and restore:** the phone page of *Organise channels* saves your order, groups, favourites, countries and
+  settings as one file on your phone, and puts it back on a new TV or after installing again. Your subscription is not
+  in the file.
 
 ## With your home screen
 

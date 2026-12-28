@@ -6,7 +6,8 @@ import org.json.JSONObject
 /**
  * The phone's page for organising the channel list, in the same look as [PhonePage]: reorder by dragging, select
  * ranges, switch channels off and on, put them in the viewer's own groups and mark favourites. It reads
- * GET /organise/data and sends everything back at once with POST /organise/save. One file, nothing loaded from
+ * GET /organise/data and sends everything back at once with POST /organise/save. It also keeps all of it as a file on
+ * the phone and puts such a file back ([Backup]: GET /mytv-live.json, POST /organise/restore). One file, nothing loaded from
  * elsewhere (only the channel logos come from the provider). [t] holds the app's texts in the app's language (keys
  * as in tools/strings.py); in HTML they are escaped, in the script they are JSON strings.
  *
@@ -23,6 +24,8 @@ object OrganisePage {
         "orgp_to_group", "orgp_choose_group", "orgp_new_group", "orgp_add", "orgp_added", "orgp_remove_group", "orgp_rename",
         "orgp_delete", "orgp_deleted", "orgp_group_name", "orgp_done", "orgp_undo", "orgp_save", "orgp_saving", "orgp_saved",
         "orgp_unsaved", "orgp_empty", "orgp_off_tag", "orgp_drag_off",
+        "orgp_keep", "orgp_keep_text", "orgp_keep_save", "orgp_keep_restore", "orgp_keep_first", "orgp_keep_saved", "orgp_keep_file",
+        "orgp_keep_counts", "orgp_keep_replace", "orgp_keep_go", "orgp_keep_busy", "orgp_keep_done", "orgp_keep_bad",
     )
 
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
@@ -118,6 +121,18 @@ padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bott
 font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .panel{border-top:1px solid var(--line);padding-top:10px;margin-bottom:10px}
 #glist{display:flex;flex-wrap:wrap;gap:8px}
+#keep{padding:0;overflow:hidden}
+#keep summary{padding:14px 18px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+#keep summary::-webkit-details-marker{display:none}
+#keep summary::after{content:'▾';color:var(--dim)}
+#keep[open] summary::after{content:'▴'}
+#keep .kb{padding:0 18px 18px}
+#keep p{margin:0 0 12px;font-size:14px;color:var(--dim)}
+#keep .kr{display:flex;flex-wrap:wrap;gap:8px}
+#keep .kr button{flex:1 1 auto;padding:12px 14px}
+#keep .km{margin:12px 0 0;font-weight:600}.km.ok{color:var(--green)!important}.km.bad{color:var(--amber)!important}
+#kask{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+#kask b{display:block;margin-bottom:4px}
 .msg{margin:0 4px 10px;font-size:14px;color:var(--dim)}
 .msg.ok{color:var(--green);font-weight:600}.msg.bad{color:var(--amber);font-weight:600}
 .saverow{display:flex;gap:8px}
@@ -135,6 +150,14 @@ font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:
 <div class="card" id="failcard" hidden><p class="err" style="margin:0 2px 14px">${h("phone_offline")}</p>
 <button type="button" class="sec" id="again">${h("retry")}</button></div>
 <div id="app" hidden>
+<details class="card" id="keep"><summary>${h("orgp_keep")}</summary><div class="kb"><p>${h("orgp_keep_text")}</p>
+<div class="kr"><button type="button" class="sec" id="ksave">${h("orgp_keep_save")}</button>
+<button type="button" class="sec" id="kopen">${h("orgp_keep_restore")}</button></div>
+<input type="file" id="kfile" accept=".json,application/json" hidden>
+<div id="kask" hidden><b id="kwhen"></b><p id="kcount"></p><p>${h("orgp_keep_replace")}</p>
+<div class="kr"><button type="button" class="sec" id="kno">${h("cancel")}</button>
+<button type="button" class="pri" id="kgo">${h("orgp_keep_go")}</button></div></div>
+<p class="km" id="kmsg" role="status" hidden></p></div></details>
 <p class="hint">${h("orgp_hint")}</p>
 <div id="tools">
 <div class="tr"><input id="q" type="search" placeholder="${h("orgp_search")}" aria-label="${h("orgp_search")}" autocomplete="off" spellcheck="false">
@@ -379,6 +402,34 @@ E('rname').onkeydown=function(e){if(e.key=='Enter')E('rgo').click();else if(e.ke
 E('rcx').onclick=function(){E('renbox').hidden=true};
 E('del').onclick=function(){var g=ownView();if(!g)return;keep();own.splice(own.indexOf(g),1);view='all';changed();say(T.orgp_deleted,'')};
 document.addEventListener('keydown',function(e){if(e.key=='Escape'){closePanels();setRange(false);pad()}});
+
+// ---- a file on the phone ----
+var kept=null,keeping=false;
+function km(t,c){var m=E('kmsg');m.textContent=t||'';m.className='km'+(c?' '+c:'');m.hidden=!t}
+function kdrop(){kept=null;E('kask').hidden=true;E('kfile').value=''}
+E('ksave').onclick=async function(){kdrop();if(isDirty){km(T.orgp_keep_first,'bad');return}
+ // Asked first, so that a wrong code or a TV that is gone is said here instead of on an empty page.
+ var r=await fetch('/status?pin='+encodeURIComponent(code()),{cache:'no-store'}).catch(function(){return null});
+ if(r&&r.status==403){await denied(r);return}
+ if(!r||!r.ok){km(T.phone_offline,'bad');return}
+ location.href='/${Backup.FILE_NAME}?pin='+encodeURIComponent(code());km('✓ '+T.orgp_keep_saved,'ok')};
+E('kopen').onclick=function(){if(keeping)return;kdrop();km('');E('kfile').click()};
+E('kfile').onchange=async function(){var f=this.files[0];if(!f)return;var t=await f.text().catch(function(){return''}),d=null;
+ try{d=JSON.parse(t)}catch(e){}
+ var c=d&&d.app=='MyTV Live'&&d.channels;if(!c){kdrop();km(T.orgp_keep_bad,'bad');return}
+ function n(a){return N(Array.isArray(a)?a.length:0)}
+ var w=new Date(d.created);E('kwhen').textContent=isNaN(w)?f.name:F(T.orgp_keep_file,w.toLocaleString(LANG,{dateStyle:'long',timeStyle:'short'}));
+ E('kcount').textContent=F(T.orgp_keep_counts,n(c.favourites),n(c.own),n(c.off));kept=t;E('kask').hidden=false;
+ E('kask').scrollIntoView({block:'nearest'})};
+E('kno').onclick=function(){if(!keeping)kdrop()};
+E('kgo').onclick=async function(){if(keeping||!kept)return;keeping=true;E('kgo').disabled=true;E('kgo').textContent=T.orgp_keep_busy;
+ var r=await fetch('/organise/restore?pin='+encodeURIComponent(code()),{method:'POST',headers:{'Content-Type':'application/json'},body:kept})
+  .catch(function(){return null});
+ keeping=false;E('kgo').disabled=false;E('kgo').textContent=T.orgp_keep_go;
+ if(r&&r.status==403){await denied(r);return}
+ if(!r){km(T.phone_offline,'bad');return}
+ kdrop();if(!r.ok){km(T.orgp_keep_bad,'bad');return}
+ km('✓ '+T.orgp_keep_done,'ok');isDirty=false;load(true)};
 
 // ---- start ----
 E('again').onclick=function(){load(false)};

@@ -2,6 +2,7 @@
 package com.tinteractive.mytvlive.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -98,6 +99,13 @@ class M3uTest {
             """.trimIndent(),
         )
         assertEquals(listOf("Noord 1", "Movie Channel"), r.channels.map { it.name })
+    }
+
+    /** A channel without a name is called after its file: never with what follows the "?" (often the account). */
+    @Test fun aNamelessChannelKeepsItsAccountPrivate() {
+        val r = parse("#EXTM3U\n#EXTINF:-1,\nhttp://line.example/live/one.m3u8?username=tim&password=pw")
+        assertEquals("one.m3u8", r.channels.single().name)
+        assertFalse(r.channels.single().key.contains("pw"))
     }
 
     @Test fun plainStreamIsNotUnzipped() {

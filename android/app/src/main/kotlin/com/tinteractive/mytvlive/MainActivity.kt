@@ -265,6 +265,20 @@ class MainActivity : ComponentActivity() {
                     onMain { w.applyOrganise(a) }
                     return true
                 }
+                override fun backup() = w.backup()
+                override fun restore(json: String): Boolean {
+                    val c = w.readBackup(json) ?: return false
+                    val loading = onMain { w.restore(c) }
+                    // Answered once the channel list is there: the phone then reads it again.
+                    kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(RESTORE_WAIT_MS) { loading.join() } }
+                    c.settings.language?.let { tag ->
+                        lifecycleScope.launch {
+                            delay(RESTART_AFTER_MS)   // the phone gets its answer first
+                            if (state.setLanguage(tag.ifEmpty { null })) recreate()
+                        }
+                    }
+                    return true
+                }
             },
         )
         if (l.start()) {
@@ -316,6 +330,9 @@ class MainActivity : ComponentActivity() {
         private const val LINGER_MS = 30_000L
         private const val LOCK_PAUSE_MS = 60_000L
         private const val ON_MAIN_WAIT_S = 10L
+        /** Putting a backup back: how long the phone waits for the channel list, and the pause before a new language restarts the screen. */
+        private const val RESTORE_WAIT_MS = 30_000L
+        private const val RESTART_AFTER_MS = 1_500L
         private const val MAX_LOCK_DOUBLINGS = 6
         /** A channel counts as watched (for Continue watching) after this long. */
         private const val WATCH_NEXT_AFTER_MS = 20_000L
