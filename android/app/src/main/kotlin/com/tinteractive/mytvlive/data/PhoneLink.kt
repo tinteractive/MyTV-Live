@@ -38,6 +38,9 @@ class PhoneLink(
     interface Organise {
         fun data(): String
         fun save(json: String): Boolean
+        /** Everything arranged, as a file for the phone ([Backup]), and putting such a file back (false = not one). */
+        fun backup(): String
+        fun restore(json: String): Boolean
     }
 
     val pin = (1000 + SecureRandom().nextInt(9000)).toString()
@@ -112,6 +115,15 @@ class PhoneLink(
                 val body = readBody(inp, headers, MAX_ORGANISE_BODY, out) ?: return
                 if (organise.save(body)) reply(out, OK, "application/json", "{}") else reply(out, BAD_REQUEST, "text/plain", "")
             }
+            method == "GET" && path == "/" + Backup.FILE_NAME && organise != null -> {
+                if (!pinOk(query["pin"], out)) return
+                reply(out, OK, "application/json; charset=utf-8", organise.backup(), "Content-Disposition: attachment; filename=\"${Backup.FILE_NAME}\"\r\n")
+            }
+            method == "POST" && path == "/organise/restore" && organise != null -> {
+                if (!pinOk(query["pin"], out)) return
+                val body = readBody(inp, headers, MAX_ORGANISE_BODY, out) ?: return
+                if (organise.restore(body)) reply(out, OK, "application/json", "{}") else reply(out, BAD_REQUEST, "text/plain", "")
+            }
             else -> reply(out, NOT_FOUND, "text/plain", "")
         }
     }
@@ -150,9 +162,9 @@ class PhoneLink(
         return null
     }
 
-    private fun reply(out: OutputStream, code: Int, type: String, body: String) {
+    private fun reply(out: OutputStream, code: Int, type: String, body: String, extra: String = "") {
         val b = body.toByteArray(Charsets.UTF_8)
-        out.write("HTTP/1.1 $code X\r\nContent-Type: $type\r\nContent-Length: ${b.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".toByteArray())
+        out.write("HTTP/1.1 $code X\r\nContent-Type: $type\r\nContent-Length: ${b.size}\r\nCache-Control: no-store\r\n${extra}Connection: close\r\n\r\n".toByteArray())
         out.write(b)
         out.flush()
     }

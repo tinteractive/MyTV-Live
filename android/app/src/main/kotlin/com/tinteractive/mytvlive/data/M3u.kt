@@ -52,7 +52,7 @@ object M3u {
     }
 
     private fun channel(a: Map<String, String>, name: String, extGroup: String, url: String, header: CatchUp?, keys: HashMap<String, Int>): Channel {
-        val title = name.ifEmpty { a["tvg-name"].orEmpty() }.ifEmpty { url.substringAfterLast('/') }
+        val title = name.ifEmpty { a["tvg-name"].orEmpty() }.ifEmpty { url.substringBefore('?').trimEnd('/').substringAfterLast('/') }
         val epgId = a["tvg-id"].orEmpty()
         // Same id and name twice (an SD and HD copy): the second gets a suffix, so both keep their own place.
         val base = "m:$epgId|$title"
