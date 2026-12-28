@@ -14,6 +14,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -774,53 +775,62 @@ private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, o
     }
 }
 
-/** Watching back and Up/Down pressed: stay, or back to live TV? The focus starts on staying. */
+/** Watching back and Up/Down pressed: stay, or back to live TV? */
 @Composable
-private fun LiveAsk(w: WatchState) {
-    val stay = remember { FocusRequester() }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-        Glass(Modifier.width(560.dp)) {
-            Column(Modifier.padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BasicText(stringResource(R.string.live_ask_title), style = T.ui(18, FontWeight.Bold))
-                w.archive?.let { BasicText(stringResource(R.string.live_ask_text, it.title), style = T.ui(13, color = T.dim), maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PillButton(stringResource(R.string.live_ask_stay), w::stayInArchive, focusRequester = stay)
-                    PillButton(stringResource(R.string.archive_live), w::backToLive)
-                }
+private fun LiveAsk(w: WatchState) = Question(
+    title = stringResource(R.string.live_ask_title),
+    text = w.archive?.let { stringResource(R.string.live_ask_text, it.title) },
+    stay = stringResource(R.string.live_ask_stay), onStay = w::stayInArchive,
+    go = stringResource(R.string.archive_live), onGo = w::backToLive,
+)
+
+/** Closing the app, asked first (Back twice on the picture, or Settings); Back also stays. */
+@Composable
+private fun CloseAsk(w: WatchState, onClose: () -> Unit) = Question(
+    title = stringResource(R.string.close_title),
+    text = if (w.reminderAhead) stringResource(R.string.close_reminder) else null,
+    stay = stringResource(if (w.overlay == Overlay.NONE) R.string.close_stay else R.string.cancel), onStay = w::stayOpen,
+    go = stringResource(R.string.close_yes), onGo = onClose,
+)
+
+/**
+ * A question in the middle of the screen, over what is there: two buttons of the same width. The focus starts on
+ * staying and does not leave the card for the screen under it.
+ */
+@Composable
+private fun Question(title: String, text: String?, stay: String, onStay: () -> Unit, go: String, onGo: () -> Unit) {
+    val first = remember { FocusRequester() }
+    val shape = RoundedCornerShape(28.dp)
+    val center = androidx.compose.ui.text.style.TextAlign.Center
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(460.dp).clip(shape).background(TILE_DARK).border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+                .padding(horizontal = 24.dp, vertical = 26.dp)
+                .focusProperties { onExit = { cancelFocusChange() } }.focusGroup(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BasicText(title, style = T.style(23, FontWeight.Bold).copy(textAlign = center))
+            text?.let {
+                BasicText(it, Modifier.padding(top = 7.dp), style = T.style(16, color = T.dim).copy(textAlign = center), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            Row(Modifier.padding(top = 21.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                QuestionButton(stay, onStay, Modifier.weight(1f), first)
+                QuestionButton(go, onGo, Modifier.weight(1f))
             }
         }
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { stay.requestFocus() }
+        runCatching { first.requestFocus() }
     }
 }
 
-/**
- * Closing the app, asked first (Back twice on the picture, or Settings). The focus starts on staying and does not
- * leave the card for the screen under it; Back also stays.
- */
 @Composable
-private fun CloseAsk(w: WatchState, onClose: () -> Unit) {
-    val stay = remember { FocusRequester() }
-    val overPicture = w.overlay == Overlay.NONE
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (overPicture) 0.45f else 0.62f)), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(28.dp)).background(TILE_DARK).padding(horizontal = 28.dp, vertical = 24.dp)
-                .focusProperties { onExit = { cancelFocusChange() } }.focusGroup(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            BasicText(stringResource(R.string.close_title), style = T.ui(18, FontWeight.Bold))
-            if (w.reminderAhead) BasicText(stringResource(R.string.close_reminder), style = T.ui(13, color = T.dim))
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(stringResource(if (overPicture) R.string.close_stay else R.string.cancel), w::stayOpen, focusRequester = stay)
-                PillButton(stringResource(R.string.close_yes), onClose, icon = "power")
-            }
+private fun QuestionButton(text: String, onClick: () -> Unit, modifier: Modifier, focus: FocusRequester? = null) {
+    FocusRow(onClick, modifier, radius = 24.dp, focusRequester = focus, idle = Color.White.copy(alpha = 0.12f)) { f ->
+        Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            BasicText(text, style = T.style(18, FontWeight.Medium, if (f) INK_ON_WHITE else T.white), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-    LaunchedEffect(Unit) {
-        awaitFrame()
-        runCatching { stay.requestFocus() }
     }
 }
 
