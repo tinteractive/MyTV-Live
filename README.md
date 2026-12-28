@@ -12,11 +12,15 @@ in the app: they come from your own provider.
 ## What it does
 
 - Plays your own subscription: **Xtream Codes** or an **M3U link**. Type it on the TV, or on your phone with a QR code.
+  More than one? Keep them all and choose which one to watch with.
 - **Starts on the channel you watched last**, and keeps playing while you look around.
 - A **channel list** with groups, favourites, recently watched and search, with what is on now and next.
 - A **TV guide** for all your channels, and **catch-up** where your provider offers it.
-- **Sound, subtitles and picture size** two presses away.
-- **Only the countries you want**, in your own order and your own groups; ordering also works from your phone.
+- **Reminders** for a programme, or for every episode of it.
+- **Sound, subtitles, picture size** and a **sleep timer** two presses away.
+- A **PIN** for the channels that are not for everyone at home.
+- **Only the countries you want**, in your own order and your own groups; ordering also works from your phone, and
+  so does a backup of your arrangement.
 - The last channel in **Continue watching** on your home screen.
 - English, Dutch, German, French, Spanish, Italian and Portuguese.
 - No subscription at hand? The **demo** lets you try everything with made-up channels and an open film.

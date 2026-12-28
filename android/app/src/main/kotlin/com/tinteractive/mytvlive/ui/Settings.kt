@@ -2,6 +2,7 @@
 package com.tinteractive.mytvlive.ui
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +105,8 @@ fun SettingsPanel(w: WatchState, app: AppState) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicText(stringResource(R.string.upd_title), style = T.style(26, FontWeight.Bold), maxLines = 1)
-                UpdatePage(w, first)
+                val notes = rememberScrollState()
+                Column(Modifier.scrollKeys(notes), verticalArrangement = Arrangement.spacedBy(8.dp)) { UpdatePage(w, first, notes) }
             }
         }
         LaunchedEffect(Unit) {
@@ -337,13 +339,13 @@ private fun Credit(icon: String, name: String, detail: String) {
 
 /** A new version: what is new in it, and Install or Later. */
 @Composable
-private fun UpdatePage(w: WatchState, first: FocusRequester) {
+private fun UpdatePage(w: WatchState, first: FocusRequester, notes: ScrollState) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val u = com.tinteractive.mytvlive.data.Updates.ui
     val idle = u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.IDLE
     BasicText(stringResource(R.string.upd_available, u.latest), Modifier.padding(start = 2.dp), style = T.style(22, FontWeight.Bold))
     BasicText(stringResource(R.string.upd_you_have, BuildConfig.VERSION_NAME), Modifier.padding(start = 2.dp, bottom = 4.dp), style = T.style(16, color = T.dim))
-    UpdateNotes(u.history)
+    UpdateNotes(u.history, notes)
     val status = when {
         u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.DOWNLOADING -> stringResource(R.string.upd_downloading, u.percent)
         u.phase == com.tinteractive.mytvlive.data.UpdateUi.Phase.INSTALLING -> stringResource(R.string.upd_installing)
@@ -463,30 +465,33 @@ private fun langDisplay(tag: String): String {
     return java.util.Locale.forLanguageTag(tag).getDisplayLanguage(locale).ifEmpty { tag }.replaceFirstChar { it.titlecase(locale) }
 }
 
+/** Up and Down scroll [scroll] while there is more that way; around the buttons, as they keep the focus. */
+@Composable
+private fun Modifier.scrollKeys(scroll: ScrollState): Modifier {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return onPreviewKeyEvent { e ->
+        val step = when (e.key) {
+            Key.DirectionDown -> if (scroll.canScrollForward) NOTES_STEP else 0f
+            Key.DirectionUp -> if (scroll.canScrollBackward) -NOTES_STEP else 0f
+            else -> 0f
+        }
+        if (step != 0f && e.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(step) }
+        step != 0f
+    }
+}
+
 /**
  * What is new, as in MyTV Launcher: per version its number and date, then every note with a coloured tag (New,
- * Improved, Fixed, Security). Long notes scroll with Up and Down while the buttons under them keep the focus.
+ * Improved, Fixed, Security). Long notes scroll with Up and Down ([scrollKeys]).
  */
 @Composable
-private fun UpdateNotes(history: String) {
+private fun UpdateNotes(history: String, scroll: ScrollState) {
     val versions = remember(history) { runCatching { org.json.JSONArray(history) }.getOrDefault(org.json.JSONArray()) }
     if (versions.length() == 0) return
     val locale = LocalConfiguration.current.locales[0]
-    val scroll = rememberScrollState()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val more = scroll.canScrollForward
     Column(
         Modifier.fillMaxWidth().heightIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))
-            .onPreviewKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val step = when (e.key) {
-                    Key.DirectionDown -> if (scroll.canScrollForward) NOTES_STEP else 0f
-                    Key.DirectionUp -> if (scroll.canScrollBackward) -NOTES_STEP else 0f
-                    else -> 0f
-                }
-                if (step != 0f) scope.launch { scroll.animateScrollBy(step) }
-                step != 0f
-            }
             .verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
