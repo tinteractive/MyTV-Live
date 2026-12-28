@@ -6,6 +6,8 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 
 ## Unreleased
 
+- **New logo:** a play triangle that broadcasts, with two red waves for the live stream. On the TV's home screen, in
+  the app and here.
 - **Closing the app:** press Back twice quickly while watching, or choose *Close MyTV Live* in Settings → System. The app
   asks first, and says so when a reminder is still set. "Back to live TV?" is asked in the same compact card.
 
