@@ -6,6 +6,8 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 
 ## Unreleased
 
+- **Sleep timer:** in Options (▶): MyTV Live closes by itself after 30, 60 or 90 minutes, or when the programme ends. A
+  minute before, OK watches 30 minutes longer and Back stops the timer.
 - **Closing the app:** press Back twice quickly while watching, or choose *Close MyTV Live* in Settings → System. The app
   asks first, and says so when a reminder is still set. "Back to live TV?" is asked in the same compact card.
 

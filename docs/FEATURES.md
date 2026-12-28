@@ -20,7 +20,7 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 |---|---|
 | ◀ | The channel list, with search, the TV guide and the settings |
 | ▲ ▼ | The next or previous channel (the direction can be turned around) |
-| ▶ | Options: sound, subtitles, favourite, from the start, picture size |
+| ▶ | Options: sound, subtitles, favourite, from the start, picture size, sleep timer |
 | OK | What is on now and next; hold OK for more about the programme |
 | Back | The TV guide |
 | Back, twice quickly | Close MyTV Live (it asks first; also in Settings → System) |
@@ -31,6 +31,8 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 - The app **starts on the channel you watched last**. The picture keeps playing behind the list and in a window in the
   TV guide; browsing never switches channel, only OK does.
 - When a stream stops, MyTV Live connects again by itself.
+- **Sleep timer:** after 30, 60 or 90 minutes, or when the programme ends, MyTV Live closes. It says so a minute before:
+  OK watches 30 minutes longer, Back stops the timer.
 - A channel that your provider lists several times (SD, HD, 4K) is **one channel** in the list; you choose which
   quality to prefer.
 

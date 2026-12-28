@@ -56,7 +56,7 @@ class WatchState(
     enum class SettingsPage { MAIN, QUALITY, LANGUAGE, REMOVE, AUDIO_LANG, TEXT_LANG, UPDATE }
 
     /** In the options panel: the panel itself, or the choice of sound or subtitle track. */
-    enum class OptionsPage { MAIN, SOUND, SUBTITLES }
+    enum class OptionsPage { MAIN, SOUND, SUBTITLES, SLEEP }
 
     /** The picture: whole (black bars where the shape differs) or filling the screen (edges cut off). */
     enum class Picture { FIT, FILL, ZOOM }
@@ -166,6 +166,7 @@ class WatchState(
             m != null -> { menuFor = null; refocus = m.id }
             second && (overlay == Overlay.GUIDE && guidePick == GuidePick.NONE || overlay == Overlay.LIST) -> { overlay = Overlay.NONE; askClose() }
             overlay == Overlay.SCHEDULE || overlay == Overlay.SEARCH -> overlay = Overlay.LIST
+            sleepNotice && overlay == Overlay.NONE -> stopSleep()
             reminderDue != null && overlay == Overlay.NONE -> dismissReminder()
             overlay == Overlay.NONE && archive != null -> backToLive()
             overlay == Overlay.OPTIONS && optionsPage != OptionsPage.MAIN -> optionsPage = OptionsPage.MAIN
@@ -190,6 +191,51 @@ class WatchState(
     fun askClose() { closeAsk = true }
 
     fun stayOpen() { closeAsk = false }
+
+    // ---------------------------------------------------------------- sleep timer
+
+    /** The app closes by itself then (Options); not kept: it is for this evening. */
+    var sleep by mutableStateOf<SleepTimer?>(null)
+        private set
+    /** The notice is on screen: OK watches on, Back stops the timer. */
+    var sleepNotice by mutableStateOf(false)
+        private set
+    /** The time is up: the activity closes the app. */
+    var sleepOver by mutableStateOf(false)
+        private set
+    private var sleepJob: Job? = null
+
+    private fun running() = android.os.SystemClock.elapsedRealtime()
+
+    /** How long the timer still runs. */
+    fun sleepLeft(): Long? = sleep?.left(running())
+
+    private fun startSleep(t: SleepTimer?) {
+        sleepJob?.cancel()
+        sleep = t
+        sleepNotice = false
+        sleepJob = t?.let {
+            scope.launch {
+                delay(t.untilNotice(running()))
+                sleepNotice = true
+                delay(t.left(running()))
+                sleepOver = true
+            }
+        }
+    }
+
+    fun sleepIn(minutes: Int) = startSleep(SleepTimer.of(minutes, running()))
+
+    fun stopSleep() = startSleep(null)
+
+    /** Live, with a guide: the programme on now, when a timer until its end makes sense. */
+    fun sleepProgramme(): Programme? = current?.takeIf { archive == null }?.let { nowAndNext(it).first }
+        ?.takeIf { SleepTimer.untilEnd(it.stop, System.currentTimeMillis(), running()) != null }
+
+    fun sleepAfter(p: Programme) = startSleep(SleepTimer.untilEnd(p.stop, System.currentTimeMillis(), running()))
+
+    /** The app is on screen again: a timer that ran out in standby is dropped. */
+    fun dropOldSleep() { if (sleep?.isStale(running()) == true) stopSleep() }
 
     /** A reminder is still to come: it is only said while the app is open. */
     val reminderAhead: Boolean get() = reminders.any { it.start > System.currentTimeMillis() }

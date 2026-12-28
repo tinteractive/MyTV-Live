@@ -428,6 +428,13 @@ S = {
 'org_phone_text': ['Drag and select ranges', 'Slepen en reeksen kiezen', 'Ziehen und Bereiche wählen', 'Glisser, choisir des plages'],
 'org_empty': ['No channels here', 'Geen zenders hier', 'Keine Sender hier', 'Aucune chaîne ici'],
 # settings
+'opt_sleep': ['Sleep timer', 'Slaaptimer', 'Sleeptimer', 'Minuterie de veille'],
+'opt_sleep_sub': ['Closes MyTV Live by itself', 'Sluit MyTV Live vanzelf', 'Schließt MyTV Live von selbst', 'Ferme MyTV Live tout seul'],
+'sleep_minutes': ['%1$d minutes', '%1$d minuten', '%1$d Minuten', '%1$d minutes'],
+'sleep_programme': ['End of this programme (%1$s)', 'Einde van dit programma (%1$s)', 'Ende dieser Sendung (%1$s)', 'Fin de ce programme (%1$s)'],
+'sleep_soon': ['MyTV Live closes within 1 minute', 'MyTV Live sluit binnen 1 minuut', 'MyTV Live schließt in 1 Minute', 'MyTV Live se ferme d’ici 1 minute'],
+'sleep_longer': ['%1$d minutes longer', '%1$d minuten langer', '%1$d Minuten länger', '%1$d minutes de plus'],
+'sleep_stop': ['Timer off', 'Timer uit', 'Timer aus', 'Arrêter'],
 'opt_settings': ['Settings', 'Instellingen', 'Einstellungen', 'Paramètres'],
 'opt_settings_sub': ['Subscription, quality, language and more', 'Abonnement, kwaliteit, taal en meer', 'Abo, Qualität, Sprache und mehr', 'Abonnement, qualité, langue et plus'],
 'set_section_watch': ['Watching', 'Kijken', 'Fernsehen', 'Regarder'],

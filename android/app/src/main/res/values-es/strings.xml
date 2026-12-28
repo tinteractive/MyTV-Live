@@ -337,6 +337,13 @@
     <string name="org_phone_title">O en el móvil</string>
     <string name="org_phone_text">Arrastra y elige rangos</string>
     <string name="org_empty">Aquí no hay canales</string>
+    <string name="opt_sleep">Temporizador de apagado</string>
+    <string name="opt_sleep_sub">Cierra MyTV Live automáticamente</string>
+    <string name="sleep_minutes">%1$d minutos</string>
+    <string name="sleep_programme">Fin de este programa (%1$s)</string>
+    <string name="sleep_soon">MyTV Live se cierra en 1 minuto</string>
+    <string name="sleep_longer">%1$d minutos más</string>
+    <string name="sleep_stop">Desactivar</string>
     <string name="opt_settings">Ajustes</string>
     <string name="opt_settings_sub">Suscripción, calidad, idioma y más</string>
     <string name="set_section_watch">Ver</string>
