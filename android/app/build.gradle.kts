@@ -85,7 +85,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.10.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.10.1")
     // QR code to the phone page (adding a subscription from a phone).
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
 
     testImplementation("junit:junit:4.13.2")
     // org.json in plain JVM tests (on the TV it is part of Android).
