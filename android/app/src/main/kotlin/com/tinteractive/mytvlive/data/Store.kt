@@ -44,11 +44,17 @@ class Store(context: Context) {
             .put("server", p.server).put("user", p.user)
             .put("password", Secrets.encrypt(p.password)).put("url", Secrets.encrypt(p.url))
         val others = runCatching { JSONArray(prefs.getString(KEY_LIST, "[]")) }.getOrDefault(JSONArray())
-        val list = JSONArray()
-        for (i in 0 until others.length()) others.optJSONObject(i)?.takeIf { it.optString("id") != p.id }?.let { list.put(it) }
-        list.put(o)
-        prefs.edit().putString(KEY_LIST, list.toString()).apply()
+        // In its own place: the list keeps the order the subscriptions were added in.
+        val list = (0 until others.length()).mapNotNull { others.optJSONObject(it) }.toMutableList()
+        val at = list.indexOfFirst { it.optString("id") == p.id }
+        if (at >= 0) list[at] = o else list += o
+        prefs.edit().putString(KEY_LIST, JSONArray(list).toString()).apply()
     }
+
+    /** The subscription in use: one at a time, whatever number is kept (the first one when none was chosen). */
+    fun active(): Playlist? = playlists().let { all -> all.firstOrNull { it.id == prefs.getString(KEY_ACTIVE, null) } ?: all.firstOrNull() }
+
+    fun setActive(id: String) { prefs.edit().putString(KEY_ACTIVE, id).apply() }
 
     fun remove(id: String) {
         val others = runCatching { JSONArray(prefs.getString(KEY_LIST, "[]")) }.getOrDefault(JSONArray())
@@ -184,6 +190,7 @@ class Store(context: Context) {
     private companion object {
         const val TAG = "MyTVLive"
         const val KEY_LIST = "list"
+        const val KEY_ACTIVE = "active"
         const val KEY_INFO = "info."
         const val KEY_ORG = "org."
     }

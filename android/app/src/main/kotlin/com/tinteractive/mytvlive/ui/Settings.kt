@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,7 +86,7 @@ fun SettingsPanel(w: WatchState, app: AppState) {
     var section by remember {
         mutableStateOf(
             when (w.settingsFrom) {
-                SettingsPage.REMOVE -> Section.PLAYLISTS
+                SettingsPage.SUBSCRIPTION, SettingsPage.REMOVE -> Section.PLAYLISTS
                 SettingsPage.LANGUAGE, SettingsPage.UPDATE -> Section.SYSTEM
                 SettingsPage.QUALITY, SettingsPage.AUDIO_LANG, SettingsPage.TEXT_LANG -> Section.WATCH
                 SettingsPage.MAIN -> Section.entries.firstOrNull { it.name == app.settingsSection } ?: Section.PLAYLISTS
@@ -93,6 +94,25 @@ fun SettingsPanel(w: WatchState, app: AppState) {
         )
     }
     LaunchedEffect(section) { app.settingsSection = section.name }
+    // A new version: a card over Settings, as the other screens that follow from a setting.
+    if (w.settingsPage == SettingsPage.UPDATE) {
+        Box(Modifier.fillMaxSize().background(SCREEN_BG), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize()) { SettingsSide(channels = false, system = true) }
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)))
+            Column(
+                Modifier.width(840.dp).clip(RoundedCornerShape(28.dp)).background(TILE_DARK).padding(horizontal = 28.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BasicText(stringResource(R.string.upd_title), style = T.style(26, FontWeight.Bold), maxLines = 1)
+                UpdatePage(w, first)
+            }
+        }
+        LaunchedEffect(Unit) {
+            awaitFrame()
+            quietly { first.requestFocus() }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize().background(SCREEN_BG)) {
         // Left: the title and the sections (coming back from the page, the focus goes to the section shown).
         Column(
@@ -116,7 +136,8 @@ fun SettingsPanel(w: WatchState, app: AppState) {
                 SettingsPage.MAIN -> stringResource(section.title)
                 SettingsPage.QUALITY -> stringResource(R.string.set_quality)
                 SettingsPage.LANGUAGE -> stringResource(R.string.step_language)
-                SettingsPage.UPDATE -> stringResource(R.string.upd_title)
+                SettingsPage.UPDATE -> ""
+                SettingsPage.SUBSCRIPTION -> stringResource(R.string.step_subscription)
                 SettingsPage.REMOVE -> stringResource(R.string.set_remove)
                 SettingsPage.AUDIO_LANG -> stringResource(R.string.set_sound_lang)
                 SettingsPage.TEXT_LANG -> stringResource(R.string.set_sub_lang)
@@ -127,7 +148,8 @@ fun SettingsPanel(w: WatchState, app: AppState) {
                     SettingsPage.MAIN -> Page(section, w, app, first)
                     SettingsPage.QUALITY -> QualityChoice(w, first)
                     SettingsPage.LANGUAGE -> LanguageChoice(w, app, first)
-                    SettingsPage.UPDATE -> UpdatePage(w, first)
+                    SettingsPage.UPDATE -> Unit
+                    SettingsPage.SUBSCRIPTION -> SubscriptionPage(w, app, first)
                     SettingsPage.REMOVE -> RemoveAsk(w, app, first)
                     SettingsPage.AUDIO_LANG -> TrackLanguageChoice(w, first, subtitles = false)
                     SettingsPage.TEXT_LANG -> TrackLanguageChoice(w, first, subtitles = true)
@@ -147,9 +169,10 @@ private fun Page(section: Section, w: WatchState, app: AppState, first: FocusReq
     val (playlist, info) = app.readyInfo ?: return
     when (section) {
         Section.PLAYLISTS -> {
-            val until = info?.expires?.let { stringResource(R.string.valid_until, DateFormat.getDateInstance(DateFormat.LONG).format(Date(it))) }
-            PageLabel(listOfNotNull(playlist.name, until).joinToString(" · "))
-            val fromRemove = w.settingsFrom == SettingsPage.REMOVE
+            // Back from a subscription's page: the focus on its row, when it is still there.
+            val from = w.settingsPlaylist.takeIf { id ->
+                (w.settingsFrom == SettingsPage.SUBSCRIPTION || w.settingsFrom == SettingsPage.REMOVE) && app.subscriptions.any { it.first.id == id }
+            }
             // One refresh for both: the channel list and the TV guide.
             val guide = w.guide
             val sub = when {
@@ -157,18 +180,30 @@ private fun Page(section: Section, w: WatchState, app: AppState, first: FocusReq
                 // One time: when the last of the two was refreshed.
                 else -> stringResource(R.string.refresh_times, shortTime(maxOf(info?.refreshedAt ?: 0L, guide?.fetchedAt ?: 0L)))
             }
-            Line("refresh", stringResource(R.string.set_refresh_all), sub, "", if (fromRemove) null else first) {
+            Line("refresh", stringResource(R.string.set_refresh_all), sub, "", if (from != null) null else first) {
                 app.refreshNow()
                 w.refreshGuide()
             }
-            Line("link", stringResource(R.string.set_change), stringResource(R.string.set_change_sub), "") { app.change() }
-            Line("trash", stringResource(R.string.set_remove), stringResource(R.string.set_remove_sub), "", if (fromRemove) first else null) {
-                w.openSettingsPage(SettingsPage.REMOVE)
+            app.subscriptions.forEach { (p, i) ->
+                Line("server", p.name, validUntil(i), if (p.id == playlist.id) stringResource(R.string.sub_in_use) else "", if (p.id == from) first else null) {
+                    w.openSubscription(p.id)
+                }
             }
+            Line("plus", stringResource(R.string.sub_add), stringResource(R.string.sub_add_sub), "") { app.addAnother() }
         }
         Section.CHANNELS -> {
-            Line("globe", stringResource(R.string.step_countries), stringResource(R.string.set_countries_sub), "", first) { app.chooseCountries() }
-            Line("list", stringResource(R.string.org_title), stringResource(R.string.org_sub), "") { w.openOrganise() }
+            // Two of these ask for the PIN: when that is over, the focus returns to the row it came from.
+            var asked by remember { mutableIntStateOf(0) }
+            Line("globe", stringResource(R.string.step_countries), stringResource(R.string.set_countries_sub), "", if (asked == 0) first else null) { app.chooseCountries() }
+            Line("list", stringResource(R.string.org_title), stringResource(R.string.org_sub), "", if (asked == 1) first else null) { asked = 1; w.openOrganise() }
+            Line("lock", stringResource(R.string.set_pin), stringResource(R.string.set_pin_sub),
+                if (w.lock.hasPin) stringResource(R.string.pin_change) else "", if (asked == 2) first else null) { asked = 2; w.lock.change() }
+            LaunchedEffect(w.asking) {
+                if (asked != 0 && !w.asking) {
+                    awaitFrame()
+                    quietly { first.requestFocus() }
+                }
+            }
         }
         Section.WATCH -> {
             // The focus returns to the row whose choice was open; otherwise it starts on the first.
@@ -217,13 +252,32 @@ private fun Page(section: Section, w: WatchState, app: AppState, first: FocusReq
     }
 }
 
+@Composable
+private fun validUntil(i: com.tinteractive.mytvlive.data.PlaylistInfo?): String =
+    i?.expires?.let { stringResource(R.string.valid_until, DateFormat.getDateInstance(DateFormat.LONG).format(Date(it))) }.orEmpty()
+        .replaceFirstChar { it.titlecase() }
+
+/** One subscription: use it (when another is in use), change it, remove it. */
+@Composable
+private fun SubscriptionPage(w: WatchState, app: AppState, first: FocusRequester) {
+    val (p, info) = app.subscriptions.firstOrNull { it.first.id == w.settingsPlaylist } ?: return
+    val inUse = app.readyInfo?.first?.id == p.id
+    PageLabel(listOf(p.name, validUntil(info)).filter { it.isNotEmpty() }.joinToString(" · "))
+    if (!inUse) Line("check", stringResource(R.string.sub_use), stringResource(R.string.sub_use_sub), "", first) {
+        w.closeSettingsPage()
+        app.activate(p.id)
+    }
+    Line("link", stringResource(R.string.set_change), stringResource(R.string.set_change_sub), "", if (inUse) first else null) { app.change(p.id) }
+    Line("trash", stringResource(R.string.set_remove), stringResource(R.string.set_remove_sub), "") { w.openSettingsPage(SettingsPage.REMOVE) }
+}
+
 /**
  * The settings' left side as a still picture (the title and the sections, one marked): beside a screen opened from
  * Settings (the subscription, the countries), so it reads as a page of Settings.
  */
 @Composable
-internal fun SettingsSide(channels: Boolean) {
-    val marked = if (channels) Section.CHANNELS else Section.PLAYLISTS
+internal fun SettingsSide(channels: Boolean, system: Boolean = false) {
+    val marked = if (system) Section.SYSTEM else if (channels) Section.CHANNELS else Section.PLAYLISTS
     Column(Modifier.padding(start = SAFE_X, top = 43.dp).width(250.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         BasicText(stringResource(R.string.opt_settings), Modifier.padding(start = 8.dp, bottom = 17.dp), style = T.style(32, FontWeight.Bold), maxLines = 1)
         Section.entries.forEach { s ->
@@ -420,8 +474,9 @@ private fun UpdateNotes(history: String) {
     val locale = LocalConfiguration.current.locales[0]
     val scroll = rememberScrollState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val more = scroll.canScrollForward
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))
+        Modifier.fillMaxWidth().heightIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val step = when (e.key) {
@@ -451,7 +506,7 @@ private fun UpdateNotes(history: String) {
                     else -> R.string.tag_improved to Color(0xFF64A8FF)
                 }
                 Row(verticalAlignment = Alignment.Top) {
-                    Box(Modifier.width(132.dp)) {
+                    Box(Modifier.width(104.dp)) {
                         BasicText(stringResource(label), Modifier.clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.22f)).padding(horizontal = 9.dp, vertical = 3.dp),
                             style = T.style(14, FontWeight.SemiBold, color), maxLines = 1)
                     }
@@ -460,9 +515,21 @@ private fun UpdateNotes(history: String) {
             }
         }
     }
+    if (more) MoreNotes()
 }
 
 private const val NOTES_STEP = 160f
+
+/** Under the notes while there are more below: which key shows them. */
+@Composable
+private fun MoreNotes() {
+    Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 5.dp)) {
+            BasicText("▼", style = T.style(11, FontWeight.Bold), maxLines = 1)
+        }
+        BasicText(stringResource(R.string.upd_more), Modifier.padding(start = 7.dp), style = T.style(14, color = T.dim), maxLines = 1)
+    }
+}
 
 /** Updates: the state in one line; OK checks, or installs a newer version. The weekly check is a choice. */
 @Composable
@@ -530,13 +597,14 @@ private fun updateProblem(p: com.tinteractive.mytvlive.data.UpdateUi.Problem): I
 /** Removing the subscription asks first; the focus starts on Cancel. */
 @Composable
 private fun RemoveAsk(w: WatchState, app: AppState, first: FocusRequester) {
-    val name = app.readyInfo?.first?.name.orEmpty()
+    val id = w.settingsPlaylist
+    val name = app.subscriptions.firstOrNull { it.first.id == id }?.first?.name.orEmpty()
     BasicText(stringResource(R.string.set_remove_ask, name), Modifier.padding(start = 2.dp), style = T.style(19, FontWeight.Bold))
     BasicText(stringResource(R.string.set_remove_text), Modifier.padding(start = 2.dp), style = T.style(15, color = T.dim))
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton(stringResource(R.string.cancel), w::closeSettingsPage, focusRequester = first)
-        PillButton(stringResource(R.string.remove), app::remove, icon = "trash")
+        PillButton(stringResource(R.string.cancel), { w.openSubscription(id) }, focusRequester = first)
+        PillButton(stringResource(R.string.remove), { w.closeSettingsPage(); app.remove(id) }, icon = "trash")
     }
 }
 
