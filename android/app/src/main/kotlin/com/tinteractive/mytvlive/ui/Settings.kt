@@ -55,6 +55,7 @@ import com.tinteractive.mytvlive.WatchState.SettingsPage
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Prefs
 import com.tinteractive.mytvlive.languageFor
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -96,20 +97,20 @@ fun SettingsPanel(w: WatchState, app: AppState) {
         // Left: the title and the sections (coming back from the page, the focus goes to the section shown).
         Column(
             Modifier.padding(start = SAFE_X, top = 43.dp).width(250.dp)
-                .focusProperties { onEnter = { runCatching { sectionFocus.getValue(section).requestFocus() } } }.focusGroup(),
+                .focusProperties { onEnter = { quietly { sectionFocus.getValue(section).requestFocus() } } }.focusGroup(),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             BasicText(stringResource(R.string.opt_settings), Modifier.padding(start = 8.dp, bottom = 17.dp), style = T.style(32, FontWeight.Bold), maxLines = 1)
             Section.entries.forEach { s ->
                 SectionRow(s, selected = s == section, focus = sectionFocus.getValue(s), onFocus = { section = s }) {
-                    runCatching { first.requestFocus() }
+                    quietly { first.requestFocus() }
                 }
             }
         }
         // Right: the section's page, or a setting's choices (into the page, the focus goes to its first row).
         Column(
             Modifier.fillMaxSize().padding(start = SAFE_X + 286.dp, end = SAFE_X, top = 40.dp, bottom = SAFE_Y)
-                .focusProperties { onEnter = { runCatching { first.requestFocus() } } }.focusGroup(),
+                .focusProperties { onEnter = { quietly { first.requestFocus() } } }.focusGroup(),
         ) {
             val title = when (w.settingsPage) {
                 SettingsPage.MAIN -> stringResource(section.title)
@@ -136,7 +137,7 @@ fun SettingsPanel(w: WatchState, app: AppState) {
     }
     LaunchedEffect(w.settingsPage) {
         awaitFrame()
-        runCatching { first.requestFocus() }
+        quietly { first.requestFocus() }
     }
 }
 
@@ -209,7 +210,7 @@ private fun Page(section: Section, w: WatchState, app: AppState, first: FocusReq
             LaunchedEffect(w.closeAsk) {
                 if (closing && !w.closeAsk) {
                     awaitFrame()
-                    runCatching { first.requestFocus() }
+                    quietly { first.requestFocus() }
                 }
             }
         }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.pm.PackageInfoCompat
 import com.tinteractive.mytvlive.BuildConfig
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -382,7 +383,7 @@ object Updates {
         if (app.packageManager.canRequestPackageInstalls()) return true
         prefs(app).edit().putLong("installWantedAt", System.currentTimeMillis()).commit()
         done(app, UpdateUi.Problem.NEEDS_PERMISSION)
-        runCatching {
+        quietly {
             app.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         return false
@@ -400,7 +401,7 @@ object Updates {
             TvAdb.shell(UpdateRules.installScript(c.packageName, activity, reopen = true))
         } catch (e: IOException) {
             Log.i(TAG, "update through the debug bridge not started: ${e.javaClass.simpleName}")
-            runCatching { TvAdb.shell(UpdateRules.CLEAN) }
+            quietly { TvAdb.shell(UpdateRules.CLEAN) }
             return UpdateRules.failure(e.message.orEmpty()).takeIf { it == UpdateUi.Problem.NO_SPACE }
         } catch (e: IllegalArgumentException) {
             return null
@@ -411,10 +412,10 @@ object Updates {
             val said = runCatching { TvAdb.shell("cat ${UpdateRules.TMP_LOG} 2>/dev/null") }.getOrDefault("")
             val result = UpdateRules.installResult(said) ?: continue
             if (result != UpdateUi.Problem.NONE) Log.w(TAG, "update through the debug bridge failed: ${said.trim().take(LOG_CHARS)}")
-            runCatching { TvAdb.shell(UpdateRules.CLEAN) }
+            quietly { TvAdb.shell(UpdateRules.CLEAN) }
             return result
         }
-        runCatching { TvAdb.shell(UpdateRules.CLEAN) }
+        quietly { TvAdb.shell(UpdateRules.CLEAN) }
         return UpdateUi.Problem.FAILED
     }
 

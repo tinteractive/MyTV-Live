@@ -57,6 +57,7 @@ import com.tinteractive.mytvlive.R
 import com.tinteractive.mytvlive.WatchState
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Regions
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.android.awaitFrame
 import java.text.NumberFormat
 
@@ -219,7 +220,7 @@ fun OrganiseScreen(w: WatchState, app: AppState) {
     LaunchedEffect(o.naming, o.filtering) {
         if (!o.naming && !o.filtering) {
             awaitFrame()
-            runCatching { focus.requestFocus() }
+            quietly { focus.requestFocus() }
         }
     }
     // First on the channel the screen was opened for (a few rows from the top), then only as far as needed.
@@ -482,7 +483,7 @@ private fun NameDialog(o: OrganiseState) {
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { field.requestFocus() }
+        quietly { field.requestFocus() }
     }
 }
 
@@ -503,6 +504,6 @@ private fun FilterDialog(o: OrganiseState) {
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { field.requestFocus() }
+        quietly { field.requestFocus() }
     }
 }

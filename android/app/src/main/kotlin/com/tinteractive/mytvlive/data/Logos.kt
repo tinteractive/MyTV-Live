@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -37,7 +38,7 @@ class Logos(context: Context) {
         return withContext(Dispatchers.IO) {
             val file = File(dir, hash(url))
             val bytes = if (file.isFile) file.readBytes() else network.withPermit {
-                runCatching { Http.open(url, CONNECT_MS, READ_MS).use { it.readBytes() } }.getOrNull()?.also { b -> runCatching { file.writeBytes(b) } }
+                runCatching { Http.open(url, CONNECT_MS, READ_MS).use { it.readBytes() } }.getOrNull()?.also { b -> quietly { file.writeBytes(b) } }
             }
             val bmp = bytes?.let(::decode)
             if (bmp == null) {

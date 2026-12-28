@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -232,7 +233,7 @@ fun TextFieldRow(
     var refocus by remember { mutableStateOf(false) }
     val rowFocus = focusRequester ?: remember { FocusRequester() }
     if (!editing) {
-        LaunchedEffect(refocus) { if (refocus) { refocus = false; runCatching { rowFocus.requestFocus() } } }
+        LaunchedEffect(refocus) { if (refocus) { refocus = false; quietly { rowFocus.requestFocus() } } }
         FocusRow({ editing = true }, modifier.fillMaxWidth(), focusRequester = rowFocus) { f ->
             Column(Modifier.padding(horizontal = 22.dp, vertical = 13.dp)) {
                 BasicText(label, style = T.style(15, color = if (f) INK_SUB else T.dim))

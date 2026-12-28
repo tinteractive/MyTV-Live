@@ -63,6 +63,7 @@ import com.tinteractive.mytvlive.R
 import com.tinteractive.mytvlive.data.Regions
 import com.tinteractive.mytvlive.data.Playlist
 import com.tinteractive.mytvlive.data.Prefs
+import com.tinteractive.mytvlive.quietly
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -193,7 +194,7 @@ private fun SetupScreen(state: AppState, onLanguage: (String?) -> Unit) {
         Step.LANGUAGE, Step.COUNTRIES -> false
         Step.SUBSCRIPTION -> s is Screen.Ready || s is Screen.Failed
     }
-    LaunchedEffect(state.step, s::class, state.action.enabled) { if (toAction && state.action.enabled) runCatching { action.requestFocus() } }
+    LaunchedEffect(state.step, s::class, state.action.enabled) { if (toAction && state.action.enabled) quietly { action.requestFocus() } }
 }
 
 @Composable
@@ -219,7 +220,7 @@ private fun Stepper(current: Step) {
 @Composable
 private fun firstFocus(key: Any): FocusRequester {
     val f = remember(key) { FocusRequester() }
-    LaunchedEffect(key) { runCatching { f.requestFocus() } }
+    LaunchedEffect(key) { quietly { f.requestFocus() } }
     return f
 }
 

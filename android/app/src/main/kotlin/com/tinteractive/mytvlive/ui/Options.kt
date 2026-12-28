@@ -46,6 +46,7 @@ import com.tinteractive.mytvlive.WatchState
 import com.tinteractive.mytvlive.WatchState.OptionsPage
 import com.tinteractive.mytvlive.WatchState.Overlay
 import com.tinteractive.mytvlive.player.TvPlayer
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.android.awaitFrame
 import java.util.Locale
 
@@ -83,7 +84,7 @@ fun OptionsPanel(w: WatchState) {
             }
         }
     }
-    LaunchedEffect(w.optionsPage) { awaitFrame(); runCatching { first.requestFocus() } }
+    LaunchedEffect(w.optionsPage) { awaitFrame(); quietly { first.requestFocus() } }
 }
 
 @Composable

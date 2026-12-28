@@ -59,6 +59,7 @@ import com.tinteractive.mytvlive.WatchState.GuideKey
 import com.tinteractive.mytvlive.WatchState.GuidePick
 import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Programme
+import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.android.awaitFrame
 import java.time.Instant
 import java.time.LocalDate
@@ -117,7 +118,7 @@ fun GuideScreen(w: WatchState) {
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { focus.requestFocus() }
+        quietly { focus.requestFocus() }
     }
     // A new list of channels (opening, another group) opens on the row in focus; after that it scrolls only as far as
     // needed to keep that row in view.
