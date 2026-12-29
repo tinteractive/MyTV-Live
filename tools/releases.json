@@ -1,5 +1,41 @@
 [
  {
+  "version": "2026.12.6",
+  "date": "2026-12-29",
+  "notes": [
+   {
+    "tag": "new",
+    "en": "Watch later: hold OK on a programme in the TV guide to keep it. Find it at the top of the channel list.",
+    "nl": "Later kijken: houd OK ingedrukt op een programma in de tv-gids om het te bewaren. Je vindt het bovenaan de zenderlijst.",
+    "de": "Später ansehen: Halte OK auf einer Sendung im TV-Programm gedrückt, um sie zu merken. Du findest sie oben in der Senderliste.",
+    "fr": "À regarder plus tard : maintiens OK sur un programme du guide TV pour le garder. Il est en haut de la liste des chaînes.",
+    "es": "Ver más tarde: mantén OK sobre un programa de la guía de TV para guardarlo. Está arriba en la lista de canales.",
+    "it": "Guarda più tardi: tieni premuto OK su un programma della guida TV per salvarlo. È in cima all’elenco dei canali.",
+    "pt": "Ver mais tarde: segure OK sobre um programa do guia de TV para guardá-lo. Ele fica no topo da lista de canais."
+   },
+   {
+    "tag": "new",
+    "en": "Watch on where you were: a programme from the archive goes on where you stopped.",
+    "nl": "Verder kijken waar je was: een programma uit het archief gaat verder waar je stopte.",
+    "de": "Weiterschauen, wo du warst: Eine Sendung aus dem Archiv geht dort weiter, wo du aufgehört hast.",
+    "fr": "Reprendre où tu en étais : un programme des archives reprend là où tu t’es arrêté.",
+    "es": "Sigue donde lo dejaste: un programa del archivo continúa donde paraste.",
+    "it": "Riprendi da dove eri: un programma dell’archivio riparte da dove ti sei fermato.",
+    "pt": "Continue de onde parou: um programa do arquivo segue de onde você parou."
+   },
+   {
+    "tag": "improved",
+    "en": "When a channel keeps stuttering, the app switches to another version of it by itself, if your provider has one.",
+    "nl": "Hapert een zender steeds, dan kiest de app vanzelf een andere versie van die zender, als je provider die heeft.",
+    "de": "Ruckelt ein Sender immer wieder, wählt die App von selbst eine andere Version davon, wenn dein Anbieter eine hat.",
+    "fr": "Si une chaîne saccade sans cesse, l’appli passe d’elle-même à une autre version, si ton fournisseur en a une.",
+    "es": "Si un canal se corta una y otra vez, la app pasa sola a otra versión, si tu proveedor la tiene.",
+    "it": "Se un canale continua a scattare, l’app passa da sola a un’altra versione, se il tuo fornitore ne ha una.",
+    "pt": "Se um canal trava toda hora, o app passa sozinho para outra versão dele, se o seu provedor tiver uma."
+   }
+  ]
+ },
+ {
   "version": "2026.12.5",
   "date": "2026-12-28",
   "notes": [

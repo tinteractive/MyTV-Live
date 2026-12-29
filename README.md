@@ -16,6 +16,7 @@ in the app: they come from your own provider.
 - **Starts on the channel you watched last**, and keeps playing while you look around.
 - A **channel list** with groups, favourites, recently watched and search, with what is on now and next.
 - A **TV guide** for all your channels, and **catch-up** where your provider offers it.
+- **Watch later**: keep a programme for as long as the archive has it. One you did not finish goes on where you were.
 - **Reminders** for a programme, or for every episode of it.
 - **Sound, subtitles, picture size** and a **sleep timer** two presses away.
 - A **PIN** for the channels that are not for everyone at home.
