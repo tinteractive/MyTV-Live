@@ -32,6 +32,7 @@ state in the state classes above, so the remote always acts on exactly one thing
 | `Backup` | The arrangement as one file, for the phone page | |
 | `Demo` | Made-up channels with a guide, to try the app | |
 | `Troubles` | Which versions of channels stuttered, and for how long they are tried last | |
+| `Places` | How far the viewer got in programmes from the archive | |
 | `CatchUpUrl` | The address of a programme from the past, per provider type | |
 | `Store`, `ChannelCodec`, `Prefs`, `Secrets` | What is kept on the TV; passwords and links encrypted with an Android Keystore key | Private storage |
 | `Logos` | Channel logos, cached on disk | The addresses in the provider's list |

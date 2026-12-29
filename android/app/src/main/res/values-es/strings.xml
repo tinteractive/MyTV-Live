@@ -125,6 +125,7 @@
     <string name="picture_fill">Completa</string>
     <string name="track_n">Pista %1$s</string>
     <string name="info_none">Sin información de programas para este canal</string>
+    <string name="resume_from">Continúa desde %1$s</string>
     <string name="opt_from_start">Desde el principio</string>
     <string name="opt_from_start_sub">Desde las %1$s</string>
     <string name="catchup_days">En diferido %1$d días</string>

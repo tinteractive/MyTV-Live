@@ -126,6 +126,7 @@
   "picture_fill": "Preenchida",
   "track_n": "Faixa %1$s",
   "info_none": "Sem informações de programa para este canal",
+  "resume_from": "Continua em %1$s",
   "opt_from_start": "Desde o início",
   "opt_from_start_sub": "Começou às %1$s",
   "catchup_days": "Rever %1$d dias",

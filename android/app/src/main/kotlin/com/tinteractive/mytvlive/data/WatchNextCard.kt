@@ -21,7 +21,7 @@ import java.io.FileNotFoundException
 /**
  * The channel last watched in Android TV's "Watch Next" row (MyTV's "Continue watching", Google TV's row): one card
  * with the channel's logo on a dark tile. What it says and what opening it does are decided by [CardRules]: the
- * programme, from its start, on a channel with catch-up; otherwise the channel, live. One row of the app's own,
+ * programme (where it was left, else from its start) on a channel with catch-up; otherwise the channel, live. One row of the app's own,
  * updated in place; nothing else in the TV's listings is read or changed.
  */
 object WatchNextCard {

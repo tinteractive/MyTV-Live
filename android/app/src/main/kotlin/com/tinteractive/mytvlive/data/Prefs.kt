@@ -64,6 +64,11 @@ class Prefs(context: Context) : com.tinteractive.mytvlive.ChannelLock.Keep {
         get() = p.getString(KEY_FOLLOWS, null)
         set(v) { p.edit().putString(KEY_FOLLOWS, v).apply() }
 
+    /** Where programmes from the archive were left, as [Places] writes them. */
+    var places: String?
+        get() = p.getString(KEY_PLACES, null)
+        set(v) { p.edit().putString(KEY_PLACES, v).apply() }
+
     /** The versions of channels that stuttered, as [Troubles] writes them. */
     var troubles: String?
         get() = p.getString(KEY_TROUBLES, null)
@@ -110,7 +115,7 @@ class Prefs(context: Context) : com.tinteractive.mytvlive.ChannelLock.Keep {
     /** After removing the last subscription: the last channel, recent ones, favourites, reminders and locks are forgotten. */
     fun forgetChannels() {
         p.edit().remove(KEY_LAST_CHANNEL).remove(KEY_LAST_GROUP).remove(KEY_LAST_VERSIONS).remove(KEY_RECENT).remove(KEY_FAVOURITES).remove(KEY_REMINDERS)
-            .remove(KEY_FOLLOWS).remove(KEY_PIN).remove(KEY_LOCKS).remove(KEY_TROUBLES)
+            .remove(KEY_FOLLOWS).remove(KEY_PIN).remove(KEY_LOCKS).remove(KEY_TROUBLES).remove(KEY_PLACES)
             .apply()
     }
 
@@ -146,6 +151,7 @@ class Prefs(context: Context) : com.tinteractive.mytvlive.ChannelLock.Keep {
         private const val KEY_LAST_GROUP = "lastGroup"
         private const val KEY_REMINDERS = "reminders"
         private const val KEY_FOLLOWS = "follows"
+        private const val KEY_PLACES = "places"
         private const val KEY_TROUBLES = "troubles"
         private const val KEY_PIN = "pin"
         private const val KEY_LOCKS = "locks"

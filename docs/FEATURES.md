@@ -70,6 +70,8 @@ MyTV Live plays the subscription you already have. Everything works with the arr
   the episodes. OK on a coming episode stops following.
 - Channels with **catch-up** (marked ↺) play programmes from the past, or the current programme **from the start**.
   MyTV Live asks before it leaves a programme you are watching back.
+- **Watch on where you were:** a programme from the archive goes on where you left it. For a few seconds OK plays it
+  from the start instead. When you nearly finished it, it begins at the start.
 
 ![The TV guide, with the picture in a window](screenshots/guide.png)
 
@@ -94,7 +96,7 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 
 - What you watched last appears in **Continue watching** (Android TV's Watch Next row, also in
   [MyTV Launcher](https://github.com/tinteractive/MyTV)). On a channel with catch-up the card names the programme and
-  plays it from the start; on other channels it names the channel and opens it live.
+  plays it, where you left it or else from the start; on other channels it names the channel and opens it live.
 
 ## Updates
 

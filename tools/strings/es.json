@@ -126,6 +126,7 @@
   "picture_fill": "Completa",
   "track_n": "Pista %1$s",
   "info_none": "Sin información de programas para este canal",
+  "resume_from": "Continúa desde %1$s",
   "opt_from_start": "Desde el principio",
   "opt_from_start_sub": "Desde las %1$s",
   "catchup_days": "En diferido %1$d días",

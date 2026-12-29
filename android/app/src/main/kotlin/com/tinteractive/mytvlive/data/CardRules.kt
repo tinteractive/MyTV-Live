@@ -3,8 +3,9 @@ package com.tinteractive.mytvlive.data
 
 /**
  * The plain rules of the "Continue watching" card ([WatchNextCard]), with no Android in them. A card only promises
- * what opening it does: on a channel with catch-up it names the programme and opens that programme from its start;
- * on any other channel it names the channel and opens it live, so a programme that ended long ago is never shown.
+ * what opening it does: on a channel with catch-up it names the programme and opens it, where the viewer left it or else
+ * from its start; on any other channel it names the channel and opens it live, so a programme that ended long ago is
+ * never shown.
  */
 object CardRules {
     const val EXTRA_CHANNEL = "com.tinteractive.mytvlive.CHANNEL"

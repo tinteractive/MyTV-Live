@@ -47,6 +47,7 @@ class WatchState(
 
     /** This watch state is replaced (another subscription, or back from Settings): its clock, loads and guide stop. */
     fun close() {
+        keepPlace()
         scope.coroutineContext[Job]?.cancel()
     }
 
@@ -256,6 +257,7 @@ class WatchState(
     /** The app leaves the screen (Home, standby): locked channels need the PIN again. */
     fun offScreen() {
         onScreen = false
+        keepPlace()
         stillHere()
         lock.close()
     }
@@ -489,6 +491,7 @@ class WatchState(
                     clock = System.currentTimeMillis()
                     checkReminders()
                     checkWatching()
+                    keepPlace()
                     // Not while a list is open: its groups would change under the keys.
                     if (overlay == Overlay.NONE) findGenres()
                 }
@@ -851,8 +854,8 @@ class WatchState(
     var openAfterLoad: com.tinteractive.mytvlive.data.CardRules.Open? = null
 
     /**
-     * A "Continue watching" card was opened: its channel, and its programme from the start when that can still be
-     * watched from the archive; otherwise the channel live. A channel that is gone changes nothing.
+     * A "Continue watching" card was opened: its channel, and its programme (where it was left, else from the start) when
+     * that can still be watched from the archive; otherwise the channel live. A channel that is gone changes nothing.
      */
     fun open(o: com.tinteractive.mytvlive.data.CardRules.Open) {
         if (loading) { openAfterLoad = o; return }
@@ -867,17 +870,57 @@ class WatchState(
         }
     }
 
-    /** Plays [p] of [e] from the archive (also the programme on now, from its start). */
-    fun playArchive(e: Lineup.Entry, p: Programme, from: Long = 0L, pause: Boolean = false) {
+    private var places = com.tinteractive.mytvlive.data.Places.read(prefs.places)
+
+    /** Where [p] on [e] was left, in millis from its start; null when it begins at its start. */
+    fun placeOf(e: Lineup.Entry, p: Programme): Long? = com.tinteractive.mytvlive.data.Places.of(places, e.id, p)
+
+    /** Remembers how far the programme from the archive is (a locked channel leaves no trace). */
+    private fun keepPlace() {
+        val p = archive ?: return
+        val e = archiveEntry?.takeIf { !lock.isLocked(it) } ?: return
+        val now = com.tinteractive.mytvlive.data.Places.left(places, e.id, p, position(), System.currentTimeMillis())
+        if (now == places) return
+        places = now
+        prefs.places = com.tinteractive.mytvlive.data.Places.write(now)
+    }
+
+    /** The programme just went on where it was left: said for a moment, with OK for its start. */
+    var resumedAt by mutableStateOf<Long?>(null)
+        private set
+    private var resumedJob: Job? = null
+
+    private fun sayResumed(at: Long?) {
+        resumedJob?.cancel()
+        resumedAt = at
+        if (at != null) resumedJob = scope.launch {
+            delay(RESUMED_SHOWN_MS)
+            resumedAt = null
+        }
+    }
+
+    /** OK on that notice. */
+    fun fromStart() {
+        val p = archive ?: return
+        playArchive(archiveEntry ?: return, p, from = 0L)
+    }
+
+    /** Plays [p] of [e] from the archive (also the programme on now), [from] millis after its start; null: where it was left. */
+    fun playArchive(e: Lineup.Entry, p: Programme, from: Long? = null, pause: Boolean = false) {
         if (lock.hides(e)) {
             overlay = Overlay.NONE
             lock.need { playArchive(e, p, from, pause) }
             return
         }
         if (!lock.isLocked(e)) lock.close()
+        keepPlace()
+        restarting?.cancel()
+        archiveTarget = null
         val was = paused
         paused = pause
-        if (!startArchive(e, p, from)) { paused = was; return }
+        val left = if (from == null) placeOf(e, p) else null
+        if (!startArchive(e, p, from ?: left ?: 0L)) { paused = was; return }
+        sayResumed(left)
         if (e != current) previous = current
         current = e
         archive = p
@@ -946,6 +989,7 @@ class WatchState(
     }
 
     fun togglePause() {
+        sayResumed(null)
         paused = !paused
         player.exo.playWhenReady = !paused
         archiveTick++
@@ -967,6 +1011,7 @@ class WatchState(
     fun seek(ms: Long) {
         val p = archive ?: return
         val length = p.stop - p.start
+        sayResumed(null)
         archiveTick++
         // A programme that is still on can only be watched up to a moment ago: forward past that is live TV again.
         val edge = System.currentTimeMillis() - p.start - LIVE_EDGE_MS
@@ -1125,6 +1170,10 @@ class WatchState(
         if (lock.hides(e)) { lock.need { play(e, inGroup, showInfo) }; return }
         val locked = lock.isLocked(e)
         if (!locked) lock.close()
+        keepPlace()
+        sayResumed(null)
+        restarting?.cancel()
+        archiveTarget = null
         if (e != current) previous = current
         current = e
         archive = null
@@ -1645,6 +1694,7 @@ class WatchState(
         private const val RECENT_SIZE = 8
         private const val CLOCK_STEP_MS = 30_000L
         private const val REMINDER_SHOWN_MS = 60_000L
+        private const val RESUMED_SHOWN_MS = 8_000L
         private const val DAY_MS = 24 * 60 * 60 * 1000L
         private const val GUIDE_MAX_AGE_MS = 12 * 60 * 60 * 1000L
         /** The guide goes back a week: catch-up goes back that far at most providers. */

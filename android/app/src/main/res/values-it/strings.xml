@@ -125,6 +125,7 @@
     <string name="picture_fill">Piena</string>
     <string name="track_n">Traccia %1$s</string>
     <string name="info_none">Nessuna informazione sui programmi per questo canale</string>
+    <string name="resume_from">Riprende da %1$s</string>
     <string name="opt_from_start">Dall’inizio</string>
     <string name="opt_from_start_sub">Inizio: %1$s</string>
     <string name="catchup_days">Rivedi %1$d giorni</string>
