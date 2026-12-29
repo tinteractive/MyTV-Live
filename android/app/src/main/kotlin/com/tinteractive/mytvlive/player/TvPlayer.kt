@@ -30,13 +30,15 @@ import com.tinteractive.mytvlive.data.Http
 /**
  * Live playback with ExoPlayer, made to keep going: hardware decoders, a generous buffer, and when a stream stops it
  * reconnects quietly (the last picture stays) — first the same source a few times, then the channel's next version.
- * A picture that stands still while the sound goes on ([PictureWatch]) counts as a stream that stopped.
+ * A picture that stands still while the sound goes on ([PictureWatch]) counts as a stream that stopped. A version that
+ * keeps stopping for a moment makes way for the next one ([VersionWatch]).
  * Tunneled playback stays off: on the Philips it made streams restart about every 40 s in another player (28-11).
  */
 // The extractor and buffer settings are marked unstable in Media3; they are the usual ones for live TV.
 @OptIn(UnstableApi::class)
 class TvPlayer(context: Context, private val onState: (State) -> Unit, private val onVideoSize: (Float) -> Unit) {
-    enum class State { CONNECTING, PLAYING, RECONNECTING, FAILED }
+    /** SWITCHING: the version playing stuttered too often, the next one starts. */
+    enum class State { CONNECTING, PLAYING, RECONNECTING, SWITCHING, FAILED }
 
     /**
      * A sound or subtitle track of the stream: [language] (ISO code, "" unknown), [channels] (sound: 2 stereo, 6 = 5.1),
@@ -78,7 +80,16 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
 
     /** The archive programme came to its end. */
     var onArchiveEnd: () -> Unit = {}
+
+    /** Which of the versions asked for plays now, and which ones turned out worse than it. */
+    var onVersion: (Int) -> Unit = {}
+    var onWorse: (List<Int>) -> Unit = {}
+    private var versions = VersionWatch(0)
+    /** Until then loading is what the viewer asked for (another sound track), not a stutter. */
+    private var calmUntil = 0L
     private var index = 0
+    /** The version the attempts count from: the last one that played. */
+    private var base = 0
     private var attempts = 0
     private var hadPicture = false
     private var tunneled = false
@@ -91,7 +102,15 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
                 when (state) {
                     Player.STATE_READY -> {
                         if (!hadPicture) Log.i(TAG, "stream ready after ${SystemClock.elapsedRealtime() - askedAt} ms (version ${index + 1})")
-                        attempts = 0; hadPicture = true; onState(State.PLAYING)
+                        attempts = 0; base = index; hadPicture = true
+                        versions.plays(SystemClock.elapsedRealtime())
+                        onVersion(index)
+                        onState(State.PLAYING)
+                    }
+                    // Loading after it played: a stutter. In the archive, or after choosing a sound track, it is the viewer.
+                    Player.STATE_BUFFERING -> {
+                        val now = SystemClock.elapsedRealtime()
+                        if (!archive && now > calmUntil) versions.hitch(index, now)?.let(::switchTo)
                     }
                     // A live stream "ends" when the server closes the connection: just connect again.
                     Player.STATE_ENDED -> if (archive) onArchiveEnd() else retry("ended")
@@ -142,7 +161,9 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
         if (urls != sources) clearChoices()
         sources = urls
         index = 0
+        base = 0
         attempts = 0
+        versions = VersionWatch(urls.size)
         hadPicture = false
         askedAt = SystemClock.elapsedRealtime()
         onState(State.CONNECTING)
@@ -170,9 +191,25 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
                 exo.stop()   // also lets go of the decoder: a hanging one would be used again
                 retry("picture stands still")
             } else {
+                versions.worse(index, SystemClock.elapsedRealtime()).takeIf { it.isNotEmpty() }?.let {
+                    Log.i(TAG, "version ${index + 1} plays well, ${it.size} did not")
+                    onWorse(it)
+                }
                 main.postDelayed(this, PictureWatch.CHECK_MS)
             }
         }
+    }
+
+    /** The version playing stuttered too often: [next] instead. */
+    private fun switchTo(next: Int) {
+        Log.i(TAG, "version ${index + 1} of ${sources.size} stutters: to version ${next + 1}")
+        index = next
+        base = next
+        attempts = 0
+        onState(State.SWITCHING)
+        // Not from within the player's own report of the stop.
+        main.removeCallbacksAndMessages(null)
+        main.post(::start)
     }
 
     /**
@@ -181,14 +218,20 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
      */
     private fun retry(why: String) {
         if (sources.isEmpty()) return
+        main.removeCallbacksAndMessages(null)
+        if (!archive) versions.hitch(index, SystemClock.elapsedRealtime())?.let { return switchTo(it) }
         attempts++
         if (attempts > sources.size * RETRIES_PER_VERSION + EXTRA_TRIES) {
             Log.i(TAG, "stream: no version plays ($why), trying again in ${GIVE_UP_PAUSE_MS / 1000} s")
             onState(State.FAILED)
-            main.postDelayed({ attempts = 0; index = 0; start() }, GIVE_UP_PAUSE_MS)
+            versions.nothingPlays()
+            main.postDelayed({ attempts = 0; base = 0; index = 0; start() }, GIVE_UP_PAUSE_MS)
             return
         }
-        index = (attempts / RETRIES_PER_VERSION) % sources.size
+        val next = (base + attempts / RETRIES_PER_VERSION) % sources.size
+        // A version that never gave a picture is worse than one that does; one that did may just have lost the connection.
+        if (next != index && !hadPicture) versions.dead(index)
+        index = next
         Log.i(TAG, "stream stopped ($why): version ${index + 1} of ${sources.size}, attempt $attempts")
         onState(if (hadPicture) State.RECONNECTING else State.CONNECTING)
         main.postDelayed(::start, RETRY_DELAY_MS * minOf(attempts, MAX_DELAY_STEPS))
@@ -205,6 +248,7 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
     /** Plays [t] (a sound or subtitle track) from now on, also after reconnecting. */
     fun select(t: Track) {
         val group = exo.currentTracks.groups.getOrNull(t.group)?.mediaTrackGroup ?: return
+        calm()
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(t.type, false)
             .setOverrideForType(TrackSelectionOverride(group, t.index))
@@ -216,6 +260,7 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
      * channel sends them, or none ("" = off). Applied to every channel from now on.
      */
     fun preferences(audio: String?, subtitles: String) {
+        calm()
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
             .setPreferredAudioLanguage(audio)
             .setPreferredTextLanguage(subtitles.ifEmpty { null })
@@ -226,17 +271,21 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
     /** Tunnelled playback on or off (video and sound decoded in one path; some TVs judder without, some with). */
     fun tunneling(on: Boolean) {
         tunneled = on
+        calm()
         val selector = exo.trackSelector as? androidx.media3.exoplayer.trackselection.DefaultTrackSelector ?: return
         selector.parameters = selector.buildUponParameters().setTunnelingEnabled(on).build()
     }
 
     /** No subtitles. */
     fun subtitlesOff() {
+        calm()
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
     }
+
+    private fun calm() { calmUntil = SystemClock.elapsedRealtime() + CALM_MS }
 
     /** A new channel: its own tracks again (a choice for one channel does not apply to the next). */
     private fun clearChoices() {
@@ -244,7 +293,7 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_TEXT).build()
     }
 
-    fun pause() { main.removeCallbacksAndMessages(null); exo.stop() }
+    fun pause() { main.removeCallbacksAndMessages(null); versions.paused(); exo.stop() }
 
     fun resume() { if (sources.isNotEmpty()) { attempts = 0; start() } }
 
@@ -258,6 +307,7 @@ class TvPlayer(context: Context, private val onState: (State) -> Unit, private v
         const val MAX_BUFFER_MS = 60_000
         const val START_BUFFER_MS = 1_500
         const val RESTART_BUFFER_MS = 3_000
+        const val CALM_MS = 5_000L
         const val RETRIES_PER_VERSION = 2
         const val EXTRA_TRIES = 2
         const val MAX_DELAY_STEPS = 4

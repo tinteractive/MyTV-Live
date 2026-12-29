@@ -97,6 +97,7 @@
     <string name="channels_loading">Sender werden geladen…</string>
     <string name="status_connecting">Verbinden…</string>
     <string name="status_reconnecting">Neu verbinden…</string>
+    <string name="status_switching">Ruckelt: andere Version wird versucht…</string>
     <string name="status_failed_title">Dieser Sender läuft gerade nicht</string>
     <string name="status_failed_text">Der Fernseher hat Internet, es liegt also am Sender oder Anbieter. MyTV Live versucht es weiter.</string>
     <string name="status_offline_title">Kein Internet</string>

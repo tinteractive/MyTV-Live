@@ -40,6 +40,9 @@ MyTV Live plays the subscription you already have. Everything works with the arr
   minutes.
 - A channel that your provider lists several times (SD, HD, 4K) is **one channel** in the list; you choose which
   quality to prefer.
+- **A version that stutters makes way:** after three stops within three minutes the next version of the channel plays. When
+  that one does better, the one that stuttered is tried last for a while. When all of them stutter it is probably your
+  connection, and nothing is remembered.
 
 ## Channel list
 

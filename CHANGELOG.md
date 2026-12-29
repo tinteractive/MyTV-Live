@@ -4,6 +4,12 @@ All notable changes to MyTV Live are listed here, newest first. Versions are `<y
 two digits, the build counted from 0 in every month (2027.01.0, 2027.01.1, …, then 2027.02.0).
 The notes the app itself shows (in every app language) are in [tools/releases.json](tools/releases.json).
 
+## Unreleased
+
+- **Channels that stutter:** when your provider has a channel several times and the one playing stops three times within
+  three minutes, MyTV Live goes to the next version by itself. When that one plays well, the one that stuttered is tried
+  last for a day, and for a week when it happens again. The quality in the information card is of the version playing.
+
 ## 2026.12.5
 
 - **New logo:** a play triangle that broadcasts, with two red waves for the live stream. On the TV's home screen, in

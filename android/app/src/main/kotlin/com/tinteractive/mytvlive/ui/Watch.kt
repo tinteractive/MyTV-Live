@@ -305,6 +305,7 @@ private fun Status(w: WatchState) {
         TvPlayer.State.PLAYING -> return
         TvPlayer.State.CONNECTING -> if (w.loading) R.string.channels_loading else R.string.status_connecting
         TvPlayer.State.RECONNECTING -> R.string.status_reconnecting
+        TvPlayer.State.SWITCHING -> R.string.status_switching
         TvPlayer.State.FAILED -> return NotPlaying(w)
     }
     Box(Modifier.fillMaxSize().padding(top = 58.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
@@ -411,7 +412,7 @@ private fun InfoBar(w: WatchState) {
                     // The time, and the picture quality playing (catch-up shows where it is used: the ↺ in the lists).
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         BasicText(clock(w.clock), style = T.ui(16, FontWeight.Medium), maxLines = 1)
-                        Badge(Lineup.quality(e.first).label(), Color.White)
+                        Badge(Lineup.quality(w.playing?.takeIf { it in e.versions } ?: e.first).label(), Color.White)
                     }
                 }
                 if (w.showKeyHints) KeyHints(
