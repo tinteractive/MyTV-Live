@@ -98,6 +98,7 @@
   "channels_loading": "Carregando canais…",
   "status_connecting": "Conectando…",
   "status_reconnecting": "Reconectando…",
+  "status_switching": "Travando: tentando outra versão…",
   "status_failed_title": "Este canal não está tocando",
   "status_failed_text": "A TV tem internet, então é o canal ou o seu provedor. O MyTV Live continua tentando.",
   "status_offline_title": "Sem internet",

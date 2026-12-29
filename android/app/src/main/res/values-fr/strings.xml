@@ -97,6 +97,7 @@
     <string name="channels_loading">Chargement des chaînes…</string>
     <string name="status_connecting">Connexion…</string>
     <string name="status_reconnecting">Reconnexion…</string>
+    <string name="status_switching">Saccades : essai d’une autre version…</string>
     <string name="status_failed_title">Cette chaîne ne passe pas</string>
     <string name="status_failed_text">La TV a internet : cela vient de la chaîne ou du fournisseur. MyTV Live continue d’essayer.</string>
     <string name="status_offline_title">Pas d’internet</string>

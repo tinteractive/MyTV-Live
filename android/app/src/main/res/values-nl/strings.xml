@@ -97,6 +97,7 @@
     <string name="channels_loading">Zenders laden…</string>
     <string name="status_connecting">Verbinden…</string>
     <string name="status_reconnecting">Opnieuw verbinden…</string>
+    <string name="status_switching">Hapert: andere versie proberen…</string>
     <string name="status_failed_title">Deze zender speelt nu niet</string>
     <string name="status_failed_text">De tv heeft internet, dus het ligt aan de zender of je aanbieder. MyTV Live blijft het proberen.</string>
     <string name="status_offline_title">Geen internet</string>

@@ -97,6 +97,7 @@
     <string name="channels_loading">Carregando canais…</string>
     <string name="status_connecting">Conectando…</string>
     <string name="status_reconnecting">Reconectando…</string>
+    <string name="status_switching">Travando: tentando outra versão…</string>
     <string name="status_failed_title">Este canal não está tocando</string>
     <string name="status_failed_text">A TV tem internet, então é o canal ou o seu provedor. O MyTV Live continua tentando.</string>
     <string name="status_offline_title">Sem internet</string>

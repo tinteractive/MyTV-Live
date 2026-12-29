@@ -97,6 +97,7 @@
     <string name="channels_loading">Loading channels…</string>
     <string name="status_connecting">Connecting…</string>
     <string name="status_reconnecting">Reconnecting…</string>
+    <string name="status_switching">Stutters: trying another version…</string>
     <string name="status_failed_title">This channel is not playing</string>
     <string name="status_failed_text">The TV has internet, so it is the channel or your provider. MyTV Live keeps trying.</string>
     <string name="status_offline_title">No internet</string>

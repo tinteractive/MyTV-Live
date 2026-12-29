@@ -150,6 +150,7 @@ S = {
 'channels_loading': ['Loading channels…', 'Zenders laden…', 'Sender werden geladen…', 'Chargement des chaînes…'],
 'status_connecting': ['Connecting…', 'Verbinden…', 'Verbinden…', 'Connexion…'],
 'status_reconnecting': ['Reconnecting…', 'Opnieuw verbinden…', 'Neu verbinden…', 'Reconnexion…'],
+'status_switching': ['Stutters: trying another version…', 'Hapert: andere versie proberen…', 'Ruckelt: andere Version wird versucht…', 'Saccades : essai d’une autre version…'],
 'status_failed_title': ['This channel is not playing', 'Deze zender speelt nu niet', 'Dieser Sender läuft gerade nicht', 'Cette chaîne ne passe pas'],
 'status_failed_text': [
     'The TV has internet, so it is the channel or your provider. MyTV Live keeps trying.',

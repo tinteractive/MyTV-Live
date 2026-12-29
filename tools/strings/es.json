@@ -98,6 +98,7 @@
   "channels_loading": "Cargando canales…",
   "status_connecting": "Conectando…",
   "status_reconnecting": "Reconectando…",
+  "status_switching": "Se corta: probando otra versión…",
   "status_failed_title": "Este canal no se ve ahora",
   "status_failed_text": "La TV tiene internet, así que es cosa del canal o de tu proveedor. MyTV Live sigue intentándolo.",
   "status_offline_title": "Sin internet",

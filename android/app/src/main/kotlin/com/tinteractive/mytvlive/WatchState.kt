@@ -403,11 +403,13 @@ class WatchState(
         player.preferences(prefs.soundLanguage, prefs.subtitleLanguage)
         player.tunneling(prefs.tunneling)
         player.onArchiveEnd = { backToLive() }
+        player.onVersion = { i -> playing = asked.getOrNull(i) }
+        player.onWorse = { worse -> troubles.mark(worse.mapNotNull(asked::getOrNull), System.currentTimeMillis()) }
         loadServerZone()
         // The last channel plays at once; the channel list is put together meanwhile (a large list takes seconds).
         // Not when a "Continue watching" card asked for something else: that plays once the channels are known.
         val quick = replay && openAfterLoad == null
-        if (quick) prefs.lastVersions?.let { versions -> player.play(versions.map(::urlOf)) }
+        if (quick) prefs.lastVersions?.let(::playVersions)
         val started = android.os.SystemClock.elapsedRealtime()
         return scope.launch {
             // From disk only the first time: later loads (a refresh, another quality) keep the arrangement in memory,
@@ -1096,6 +1098,20 @@ class WatchState(
         prefs.favourites = favourites
     }
 
+    private val troubles = com.tinteractive.mytvlive.data.Troubles(playlist.id, prefs.troubles) { prefs.troubles = it }
+    /** The versions given to the player, in that order. */
+    private var asked: List<Channel> = emptyList()
+    /** The version of the channel that plays (null until it does). */
+    var playing by mutableStateOf<Channel?>(null)
+        private set
+
+    /** Plays the first of [versions] that works; the ones that stuttered lately are tried last. */
+    private fun playVersions(versions: List<Channel>) {
+        asked = troubles.order(versions, System.currentTimeMillis())
+        playing = null
+        player.play(asked.map(::urlOf))
+    }
+
     /** Plays [e]; from the channel list also sets the group zapping goes through. */
     fun play(e: Lineup.Entry, inGroup: String? = group, showInfo: Boolean = true) {
         // The channel already playing (chosen again in the list or the guide): it keeps playing, nothing reloads.
@@ -1123,7 +1139,7 @@ class WatchState(
             recent = (listOf(e.id) + (recent - e.id)).take(RECENT_SIZE)
             prefs.recent = recent
         }
-        player.play(e.versions.map(::urlOf))
+        playVersions(e.versions)
         if (zaps < HINT_ZAPS) {
             zaps++
             prefs.zaps = zaps
