@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = Store(applicationContext)
         val prefs = Prefs(applicationContext)
+        com.tinteractive.mytvlive.ui.Look.read(prefs)
         state = AppState(
             store, prefs, lifecycleScope, ownCountry = Prefs.systemLocale().country, ownLanguage = Prefs.systemLocale().language,
             prefetchGuide = { p ->
@@ -81,6 +82,8 @@ class MainActivity : ComponentActivity() {
                 WatchScreen(w, state, player, onClose = ::closeApp)
             }
         }
+        val wizard = state
+        com.tinteractive.mytvlive.ui.Look.inWizard = { wizard.setup }
         // Set up with a loaded subscription: watching, starting on the last channel. Otherwise the player rests.
         lifecycleScope.launch {
             snapshotFlow { Triple(state.setup, state.editing, (state.screen as? Screen.Ready)?.playlist) }.collectLatest { (setup, editing, p) ->

@@ -62,7 +62,7 @@ fun OptionsPanel(w: WatchState) {
     val first = remember(w.optionsPage) { FocusRequester() }
     Box(Modifier.fillMaxSize().padding(top = 29.dp, end = SAFE_X, bottom = 29.dp), contentAlignment = Alignment.TopEnd) {
         // As tall as its rows (no empty space under the last one).
-        Glass(Modifier.width(420.dp)) {
+        Glass(Modifier.width(420.dp.withText)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 17.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     ChannelTile(w.logos, e, 70.dp)

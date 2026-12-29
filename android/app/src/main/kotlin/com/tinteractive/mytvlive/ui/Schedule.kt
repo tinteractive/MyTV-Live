@@ -169,7 +169,7 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
     FocusRow(onClick, Modifier.fillMaxWidth(), radius = 12.dp, focusRequester = focus,
         idle = if (now) Color.White.copy(alpha = 0.10f) else Color.Transparent, onLongClick = if (w.canSave(e, p)) ({ w.askProgramme(e, p) }) else null) { f ->
         Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(clock(p.start) + "–" + clock(p.stop), Modifier.width(108.dp), style = T.ui(12, color = if (f) INK_SUB else if (past) T.faint else T.dim),
+            BasicText(clock(p.start) + "–" + clock(p.stop), Modifier.width(108.dp.withText), style = T.ui(12, color = if (f) INK_SUB else if (past) T.faint else T.dim),
                 maxLines = 1)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 BasicText(p.title, style = T.ui(13, FontWeight.Bold, if (f) INK_ON_WHITE else if (past && !archive) T.faint else T.white),
@@ -249,15 +249,15 @@ fun ArchiveBar(w: WatchState) {
                 SeekBar(position.toFloat() / length)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                     BasicText(duration(position), style = T.ui(13, FontWeight.Bold, if (seeking) OK_GREEN else T.white))
-                    BasicText(" / " + duration(length), Modifier.padding(start = 2.dp), style = T.ui(13, color = Color.White.copy(alpha = 0.7f)))
+                    BasicText(" / " + duration(length), Modifier.padding(start = 2.dp), style = T.ui(13, color = T.soft(0.7f)))
                     Spacer(Modifier.weight(1f))
-                    BasicText("−" + duration(length - position), style = T.ui(13, color = Color.White.copy(alpha = 0.7f)))
+                    BasicText("−" + duration(length - position), style = T.ui(13, color = T.soft(0.7f)))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     BarButton("back2", skip, focused = false)
                     BarButton(if (w.paused) "play" else "pause", stringResource(if (w.paused) R.string.archive_play else R.string.archive_pause), focused = true)
                     BarButton("fwd2", skip, focused = false, iconAfter = true)
-                    if (w.fineSkip) BasicText(stringResource(R.string.skip_hold), Modifier.padding(start = 4.dp), style = T.ui(11, color = Color.White.copy(alpha = 0.6f)), maxLines = 1)
+                    if (w.fineSkip) BasicText(stringResource(R.string.skip_hold), Modifier.padding(start = 4.dp), style = T.ui(11, color = T.soft(0.6f)), maxLines = 1)
                     Spacer(Modifier.weight(1f))
                     Row(
                         Modifier.clip(RoundedCornerShape(21.dp)).background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 13.dp, vertical = 7.dp),

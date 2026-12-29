@@ -41,6 +41,8 @@ object Backup {
         val quality: String? = null,
         val picture: String? = null,
         val zapReverse: Boolean? = null,
+        val theme: String? = null,
+        val textSize: String? = null,
     )
 
     fun write(c: Content, version: String, created: String): String {
@@ -53,6 +55,7 @@ object Backup {
         val settings = JSONObject()
             .putOpt("language", s.language).putOpt("sound", s.sound).putOpt("subtitles", s.subtitles)
             .putOpt("quality", s.quality).putOpt("picture", s.picture).putOpt("zapReverse", s.zapReverse)
+            .putOpt("theme", s.theme).putOpt("textSize", s.textSize)
         val o = JSONObject().put("app", APP).put("format", FORMAT).put("version", version).put("created", created)
             .put("channels", channels).put("settings", settings)
         c.countries?.let { o.put("countries", JSONObject().put("shown", JSONArray(it.shown.toList())).put("all", it.all).put("strip", it.stripNames)) }
@@ -88,6 +91,8 @@ object Backup {
                 quality = text("quality", CHOICE::matches),
                 picture = text("picture", CHOICE::matches),
                 zapReverse = s.opt("zapReverse") as? Boolean,
+                theme = text("theme", CHOICE::matches),
+                textSize = text("textSize", CHOICE::matches),
             ),
         )
     }

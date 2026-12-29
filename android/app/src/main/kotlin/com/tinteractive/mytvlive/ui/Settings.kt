@@ -68,6 +68,7 @@ private enum class Section(val icon: String, val title: Int) {
     PLAYLISTS("playlist", R.string.step_subscription),
     CHANNELS("list", R.string.set_section_channels),
     WATCH("play", R.string.set_section_watch),
+    LOOK("palette", R.string.set_section_look),
     SYSTEM("gear", R.string.set_section_system),
     ABOUT("info", R.string.set_about),
 }
@@ -232,6 +233,7 @@ private fun Page(section: Section, w: WatchState, app: AppState, first: FocusReq
             Line("updown", stringResource(R.string.set_zap), stringResource(R.string.set_zap_sub),
                 stringResource(if (w.zapReverse) R.string.zap_higher else R.string.zap_lower)) { w.toggleZapReverse() }
         }
+        Section.LOOK -> LookPage(w, first) { PageLabel(it) }
         Section.ABOUT -> AboutPage()
         Section.SYSTEM -> {
             // Closing was asked and not done: the focus returns to that row.
@@ -293,7 +295,7 @@ internal fun SettingsSide(channels: Boolean, system: Boolean = false) {
                     LineIcon(s.icon, 19.dp, Color.White)
                 }
                 BasicText(stringResource(s.title), Modifier.padding(start = 12.dp),
-                    style = T.style(17, FontWeight.Medium, if (on) T.white else Color.White.copy(alpha = 0.5f)), maxLines = 1)
+                    style = T.style(17, FontWeight.Medium, if (on) T.white else T.soft(0.5f)), maxLines = 1)
             }
         }
     }
@@ -373,7 +375,7 @@ private fun SectionRow(s: Section, selected: Boolean, focus: FocusRequester, onF
                 contentAlignment = Alignment.Center,
             ) { LineIcon(s.icon, 19.dp, if (f) INK_ON_WHITE else Color.White) }
             BasicText(stringResource(s.title), Modifier.padding(start = 12.dp),
-                style = T.style(17, FontWeight.Medium, if (f) INK_ON_WHITE else if (selected) T.white else Color.White.copy(alpha = 0.76f)), maxLines = 1)
+                style = T.style(17, FontWeight.Medium, if (f) INK_ON_WHITE else if (selected) T.white else T.soft(0.76f)), maxLines = 1)
         }
     }
 }
@@ -387,7 +389,7 @@ private fun Line(icon: String, title: String, sub: String, value: String, focus:
             Column(Modifier.padding(start = 13.dp).weight(1f)) {
                 BasicText(title, style = T.style(17, FontWeight.Medium, if (f) INK_ON_WHITE else T.white), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (sub.isNotEmpty()) {
-                    BasicText(sub, style = T.style(14, color = if (f) INK_SUB else Color.White.copy(alpha = 0.72f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(sub, style = T.style(14, color = if (f) INK_SUB else T.soft(0.72f)), maxLines = if (Look.large) 2 else 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (value.isNotEmpty()) {
@@ -405,7 +407,7 @@ private fun Choice(title: String, sub: String?, selected: Boolean, focus: FocusR
             Column(Modifier.weight(1f)) {
                 BasicText(title, style = T.style(17, FontWeight.Medium, if (f) INK_ON_WHITE else T.white), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!sub.isNullOrEmpty()) {
-                    BasicText(sub, style = T.style(14, color = if (f) INK_SUB else Color.White.copy(alpha = 0.72f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(sub, style = T.style(14, color = if (f) INK_SUB else T.soft(0.72f)), maxLines = if (Look.large) 2 else 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (selected) LineIcon("check", 19.dp, if (f) INK_ON_WHITE else OK_GREEN, Modifier.padding(start = 12.dp))
@@ -491,7 +493,7 @@ private fun UpdateNotes(history: String, scroll: ScrollState) {
     val locale = LocalConfiguration.current.locales[0]
     val more = scroll.canScrollForward
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))
+        Modifier.fillMaxWidth().heightIn(max = 290.dp / Look.scale).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))
             .verticalScroll(scroll).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -511,7 +513,7 @@ private fun UpdateNotes(history: String, scroll: ScrollState) {
                     else -> R.string.tag_improved to Color(0xFF64A8FF)
                 }
                 Row(verticalAlignment = Alignment.Top) {
-                    Box(Modifier.width(104.dp)) {
+                    Box(Modifier.width(104.dp.withText)) {
                         BasicText(stringResource(label), Modifier.clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.22f)).padding(horizontal = 9.dp, vertical = 3.dp),
                             style = T.style(14, FontWeight.SemiBold, color), maxLines = 1)
                     }

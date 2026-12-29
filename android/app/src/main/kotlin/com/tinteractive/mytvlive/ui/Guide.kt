@@ -76,6 +76,8 @@ internal val GUIDE_VIDEO_H = 149.dp
 
 private val CHANNEL_W = 175.dp
 private val ROW_H = 44.dp
+/** A little higher for larger text: half as much as the text grows, for there is room to spare. */
+private val rowHeight get() = (ROW_H + ROW_H.withText) / 2
 private val GRID_ROW_GAP = 3.dp
 private val CELL_GAP = 3.dp
 private const val ROWS_ABOVE = 2
@@ -235,7 +237,7 @@ private fun Details(w: WatchState, modifier: Modifier) {
             BasicText(p?.title ?: stringResource(R.string.guide_no_programmes), Modifier.padding(top = 4.dp),
                 style = T.ui(24, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (p != null && p.desc.isNotEmpty()) {
-                BasicText(p.desc, Modifier.padding(top = 4.dp), style = T.ui(12, color = Color.White.copy(alpha = 0.72f)), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(p.desc, Modifier.padding(top = 4.dp), style = T.ui(12, color = T.soft(0.72f)), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -270,7 +272,8 @@ private fun Toolbar(w: WatchState) {
                     back -> R.string.hint_watch_back
                     else -> R.string.hint_watch
                 }),
-                if (e != null && p != null && w.canSave(e, p)) stringResource(R.string.hint_ok_long) to stringResource(R.string.group_later) else null,
+                // With larger text there is no room for it (the list of a channel's programmes says it too).
+                if (!Look.large && e != null && p != null && w.canSave(e, p)) stringResource(R.string.hint_ok_long) to stringResource(R.string.group_later) else null,
             ),
         )
     }
@@ -309,7 +312,7 @@ private fun Grid(w: WatchState, state: LazyListState, modifier: Modifier) {
     val inGrid = w.guideTool < 0 && w.guidePick == GuidePick.NONE
     val emptyText = stringResource(if (w.guide == null && w.guideLoading) R.string.guide_loading else R.string.guide_no_programmes)
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().height(21.dp)) {
+        Row(Modifier.fillMaxWidth().height(21.dp.withText)) {
             Spacer(Modifier.width(CHANNEL_W + CELL_GAP))
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                 for (i in 0 until 4) {
@@ -340,7 +343,7 @@ private fun Grid(w: WatchState, state: LazyListState, modifier: Modifier) {
 
 @Composable
 private fun GuideRow(w: WatchState, e: Lineup.Entry, focused: Boolean, start: Long, end: Long, emptyText: String) {
-    Row(Modifier.fillMaxWidth().height(ROW_H)) {
+    Row(Modifier.fillMaxWidth().height(rowHeight)) {
         Row(
             Modifier.width(CHANNEL_W).fillMaxHeight().clip(RoundedCornerShape(10.dp))
                 .background(if (focused) Color.White.copy(alpha = 0.14f) else Color.Transparent).padding(horizontal = 6.dp),

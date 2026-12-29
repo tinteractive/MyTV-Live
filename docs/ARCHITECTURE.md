@@ -15,7 +15,7 @@ android/app/src/main/kotlin/com/tinteractive/mytvlive/
   SleepTimer, StillWatching, DoublePress    when the app closes, or asks to (pure, unit tested)
   player/           TvPlayer (Media3 ExoPlayer: HLS and MPEG-TS, reconnecting), SubtitlePicture (DVB subtitles),
                     PictureWatch and VersionWatch (a picture that hangs, a version that stutters; pure, unit tested)
-  ui/               Compose screens: Setup, Watch, Guide, Schedule, Search, Options, Settings, Organise, PinPad, Glass, Icons
+  ui/               Compose screens: Setup, Watch, Guide, Schedule, Search, Options, Settings, Organise, PinPad, Look (themes, text size), Glass, Icons
   data/             everything that talks to the provider, the disk or Android (see below)
 ```
 

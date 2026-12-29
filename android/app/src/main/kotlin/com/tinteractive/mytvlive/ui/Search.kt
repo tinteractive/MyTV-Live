@@ -89,7 +89,7 @@ private fun Label(text: String) {
 private fun ChannelHit(w: WatchState, e: Lineup.Entry) {
     FocusRow({ w.play(e, inGroup = null); w.overlay = Overlay.NONE }, Modifier.fillMaxWidth(), radius = 14.dp, idle = Color.Transparent) { f ->
         Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText("${w.numberOf(e)}", Modifier.width(44.dp), style = T.ui(12, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1)
+            BasicText("${w.numberOf(e)}", Modifier.width(44.dp.withText), style = T.ui(12, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1)
             ChannelTile(w.logos, e, 40.dp, f)
             Column(Modifier.padding(start = 10.dp).weight(1f)) {
                 BasicText(e.name, style = T.ui(13, FontWeight.Bold, if (f) INK_ON_WHITE else T.white), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -116,7 +116,7 @@ private fun ProgrammeHit(w: WatchState, e: Lineup.Entry, p: Programme) {
     }
     FocusRow(onClick, Modifier.fillMaxWidth(), radius = 14.dp, idle = Color.Transparent) { f ->
         Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(108.dp)) {
+            Column(Modifier.width(108.dp.withText)) {
                 BasicText(dayName(Instant.ofEpochMilli(p.start).atZone(ZoneId.systemDefault()).toLocalDate(), short = true),
                     style = T.ui(10, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 BasicText(clock(p.start), style = T.ui(12, FontWeight.Medium, if (f) INK_SUB else T.dim), maxLines = 1)

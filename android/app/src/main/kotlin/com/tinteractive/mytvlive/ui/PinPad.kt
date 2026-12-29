@@ -57,7 +57,7 @@ fun PinPad(lock: ChannelLock) {
     }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(380.dp).clip(shape).background(TILE_DARK).border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            Modifier.width(380.dp).clip(shape).background(TILE_DARK).border(1.dp, EDGE, shape)
                 .padding(horizontal = 24.dp, vertical = 22.dp)
                 .onPreviewKeyEvent { e ->
                     val d = digitOf(e.key) ?: return@onPreviewKeyEvent false
@@ -87,7 +87,7 @@ fun PinPad(lock: ChannelLock) {
                     ask.wrong -> stringResource(if (ask.step == ChannelLock.Step.ENTER) R.string.pin_wrong else R.string.pin_differs)
                     else -> ""
                 },
-                Modifier.padding(top = 9.dp).height(20.dp), style = T.style(14, FontWeight.Medium, WARN), maxLines = 1,
+                Modifier.padding(top = 9.dp).height(20.dp.withText), style = T.style(14, FontWeight.Medium, WARN), maxLines = 1,
             )
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf(1..3, 4..6, 7..9).forEach { row ->

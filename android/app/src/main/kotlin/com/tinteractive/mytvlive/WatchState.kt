@@ -804,7 +804,8 @@ class WatchState(
     fun backup(): String = Backup.write(
         Backup.Content(
             arrangement, favourites, store.organise(playlist.id),
-            Backup.Settings(prefs.language.orEmpty(), prefs.soundLanguage.orEmpty(), prefs.subtitleLanguage, prefs.quality, prefs.picture, prefs.zapReverse),
+            Backup.Settings(prefs.language.orEmpty(), prefs.soundLanguage.orEmpty(), prefs.subtitleLanguage, prefs.quality, prefs.picture, prefs.zapReverse,
+                prefs.theme, prefs.textSize),
         ),
         com.tinteractive.mytvlive.BuildConfig.VERSION_NAME, java.time.Instant.now().toString(),
     )
@@ -830,6 +831,9 @@ class WatchState(
         Lineup.Preference.entries.firstOrNull { it.name == s.quality }?.let { quality = it; prefs.quality = it.name }
         Picture.entries.firstOrNull { it.name == s.picture }?.let { picture = it; prefs.picture = it.name }
         s.zapReverse?.let { zapReverse = it; prefs.zapReverse = it }
+        s.theme?.let { prefs.theme = it }
+        s.textSize?.let { prefs.textSize = it }
+        com.tinteractive.mytvlive.ui.Look.read(prefs)
         s.sound?.let { soundLanguage = it; prefs.soundLanguage = it.ifEmpty { null } }
         s.subtitles?.let { subtitleLanguage = it; prefs.subtitleLanguage = it }
         Log.i(TAG, "restored: ${c.arrangement.order.size} in order, ${favourites.size} favourites, countries ${if (c.countries != null) "taken over" else "kept"}")
@@ -1661,6 +1665,10 @@ class WatchState(
         prefs.tunneling = tunneling
         player.tunneling(tunneling)
     }
+
+    fun chooseLook(theme: com.tinteractive.mytvlive.ui.Look.Theme) = com.tinteractive.mytvlive.ui.Look.choose(prefs, theme)
+
+    fun chooseLook(size: com.tinteractive.mytvlive.ui.Look.Size) = com.tinteractive.mytvlive.ui.Look.choose(prefs, size)
 
     fun toggleZapReverse() { zapReverse = !zapReverse; prefs.zapReverse = zapReverse }
 

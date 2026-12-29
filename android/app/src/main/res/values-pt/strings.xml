@@ -284,6 +284,16 @@
     <string name="upd_weekly_sub">Só pergunta ao GitHub qual é a versão nova</string>
     <string name="edit_done">Concluído</string>
     <string name="set_section_channels">Canais</string>
+    <string name="set_section_look">Aparência</string>
+    <string name="look_theme">Tema</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_black">Preto</string>
+    <string name="theme_blue">Azul</string>
+    <string name="theme_contrast">Alto contraste</string>
+    <string name="look_size">Tamanho do texto</string>
+    <string name="size_normal">Normal</string>
+    <string name="size_large">Grande</string>
+    <string name="size_extra">Muito grande</string>
     <string name="set_section_system">Sistema</string>
     <string name="set_refresh_all">Atualizar canais e guia</string>
     <string name="refresh_times">Automático todo dia · última vez %1$s</string>
