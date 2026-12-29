@@ -178,6 +178,7 @@ class WatchState(
             lock.ask != null -> lock.cancel()
             stillAsk -> stillHere()
             followAsk != null -> followAsk = null
+            programmeMenu != null -> programmeMenu = null
             groupMenu != null -> groupMenu = null
             closeAsk -> stayOpen()
             liveAsk -> stayInArchive()
@@ -212,7 +213,7 @@ class WatchState(
     fun stayOpen() { closeAsk = false }
 
     /** A question or the PIN is on screen, over what is open: it has the keys. */
-    val asking: Boolean get() = closeAsk || stillAsk || followAsk != null || lock.ask != null
+    val asking: Boolean get() = closeAsk || stillAsk || followAsk != null || programmeMenu != null || lock.ask != null
 
     // ---------------------------------------------------------------- still watching
 
@@ -242,6 +243,7 @@ class WatchState(
                 closeAsk = false
                 liveAsk = false
                 followAsk = null
+                programmeMenu = null
                 menuFor = null
                 groupMenu = null
                 lock.cancel()
@@ -492,6 +494,7 @@ class WatchState(
                     checkReminders()
                     checkWatching()
                     keepPlace()
+                    tidyLater()
                     // Not while a list is open: its groups would change under the keys.
                     if (overlay == Overlay.NONE) findGenres()
                 }
@@ -499,7 +502,7 @@ class WatchState(
         }
         scope.launch {
             val kept = withContext(Dispatchers.IO) { store.guide(playlist.id) }
-            if (kept != null) { guide = kept; findGenres() }
+            if (kept != null) { guide = kept; findGenres(); moveLater() }
             val now = System.currentTimeMillis()
             if (!force && kept != null && now - kept.fetchedAt < GUIDE_MAX_AGE_MS) return@launch
             guideLoading = true
@@ -512,7 +515,7 @@ class WatchState(
             } finally {
                 guideLoading = false
             }
-            if (fresh != null) { guide = fresh; findGenres() }
+            if (fresh != null) { guide = fresh; findGenres(); moveLater() }
         }
     }
 
@@ -845,10 +848,43 @@ class WatchState(
 
     /** Whether [p] on [e] can be watched from the archive: started already, and within the channel's catch-up days. */
     fun canCatchUp(e: Lineup.Entry, p: Programme): Boolean {
-        val cu = e.catchUp ?: return false
-        val days = if (cu.days > 0) cu.days else CATCH_UP_DEFAULT_DAYS
+        val days = archiveDays(e) ?: return false
         return p.start < clock && clock - p.start < days * DAY_MS
     }
+
+    /** How many days the archive of [e] goes back; null without one. */
+    private fun archiveDays(e: Lineup.Entry): Int? = e.catchUp?.let { if (it.days > 0) it.days else CATCH_UP_DEFAULT_DAYS }
+
+    // ---------------------------------------------------------------- watch later
+
+    val later = WatchLater(prefs)
+
+    /** OK held on a programme: what can be done with it. */
+    var programmeMenu by mutableStateOf<Pair<Lineup.Entry, Programme>?>(null)
+        private set
+
+    /** Whether [p] on [e] can be watched later: from the archive, now or once it is over (a locked channel leaves no trace). */
+    fun canSave(e: Lineup.Entry, p: Programme): Boolean =
+        e.catchUp != null && !lock.isLocked(e) && (p.start >= clock || canCatchUp(e, p))
+
+    fun askProgramme(e: Lineup.Entry, p: Programme) { if (canSave(e, p) || later.has(e, p)) programmeMenu = e to p }
+
+    fun closeProgrammeMenu() { programmeMenu = null }
+
+    /** What is kept to watch later and can still be watched: what the archive loses first at the top, what is to come last. */
+    fun laterRows(): List<Pair<Lineup.Entry, Programme>> = later.list.mapNotNull { s ->
+        val e = byId[s.channel]?.takeIf { !lock.hides(it) } ?: return@mapNotNull null
+        val p = programmesOf(e).firstOrNull { it.start == s.start } ?: Programme(s.start, s.stop, s.title)
+        (e to p).takeIf { e.catchUp != null && (p.start >= clock || canCatchUp(e, p)) }
+    }.sortedWith(compareBy({ (_, p) -> p.start >= clock }, { (e, p) -> if (p.start >= clock) p.start else goneAt(e, p) }))
+
+    /** When the archive of [e] loses [p]. */
+    fun goneAt(e: Lineup.Entry, p: Programme): Long =
+        com.tinteractive.mytvlive.data.Later.goneAt(p.start, archiveDays(e) ?: CATCH_UP_DEFAULT_DAYS)
+
+    private fun tidyLater() = later.tidy(clock) { id -> byId[id]?.let(::archiveDays) }
+
+    private fun moveLater() = later.moved { id -> byId[id]?.let { guide?.programmes(it.epgId, it.name) }.orEmpty() }
 
     /** What a "Continue watching" card asked for while the channels were still being read. */
     var openAfterLoad: com.tinteractive.mytvlive.data.CardRules.Open? = null
@@ -879,7 +915,9 @@ class WatchState(
     private fun keepPlace() {
         val p = archive ?: return
         val e = archiveEntry?.takeIf { !lock.isLocked(it) } ?: return
-        val now = com.tinteractive.mytvlive.data.Places.left(places, e.id, p, position(), System.currentTimeMillis())
+        val at = position()
+        if (com.tinteractive.mytvlive.data.Places.watched(p, at)) later.watched(e, p)
+        val now = com.tinteractive.mytvlive.data.Places.left(places, e.id, p, at, System.currentTimeMillis())
         if (now == places) return
         places = now
         prefs.places = com.tinteractive.mytvlive.data.Places.write(now)
@@ -1534,6 +1572,14 @@ class WatchState(
     fun dismissReminder() { reminderDue = null }
 
     /** OK in the grid: an earlier programme the archive has plays from there; anything else plays the channel live. */
+    /** The programme in focus in the guide's grid when it can be watched later: OK held opens its menu. */
+    fun guideSavable(): Pair<Lineup.Entry, Programme>? {
+        if (guideTool >= 0 || guidePick != GuidePick.NONE) return null
+        val e = guideRows.getOrNull(guideRow) ?: return null
+        val p = GuideMath.programmeAt(programmesOf(e), guideAt) ?: return null
+        return (e to p).takeIf { canSave(e, p) }
+    }
+
     private fun guideOk() {
         val e = guideRows.getOrNull(guideRow) ?: return
         val p = GuideMath.programmeAt(programmesOf(e), guideAt)
@@ -1667,6 +1713,8 @@ class WatchState(
         /** The special groups in the channel list. */
         const val FAVOURITES = "\u0000favourites"
         const val RECENT = "\u0000recent"
+        /** The programmes kept to watch later: only in the channel list, for it holds no channels. */
+        const val LATER = "\u0000later"
         /** The switched-off channels, as a view in Organise. */
         const val OFF = "\u0000off"
         /** Own groups are keyed by this before their name (provider groups never start with it). */

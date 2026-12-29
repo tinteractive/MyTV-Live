@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
@@ -61,6 +62,8 @@ import com.tinteractive.mytvlive.data.Lineup
 import com.tinteractive.mytvlive.data.Programme
 import com.tinteractive.mytvlive.quietly
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -89,10 +92,12 @@ private const val ROWS_ABOVE = 2
 fun GuideScreen(w: WatchState) {
     val focus = remember { FocusRequester() }
     val rows = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val ok = remember { GuideOk(w, scope) }
     Box(
         Modifier.fillMaxSize()
             .focusRequester(focus)
-            .onKeyEvent { e -> guideKeyEvent(w, e, (rows.layoutInfo.visibleItemsInfo.size - 1).coerceAtLeast(1)) }
+            .onKeyEvent { e -> ok.key(e) || guideKeyEvent(w, e, (rows.layoutInfo.visibleItemsInfo.size - 1).coerceAtLeast(1)) }
             .focusable(),
     ) {
         // The background, with a hole where the picture plays (the video view lies under the screen).
@@ -131,6 +136,43 @@ fun GuideScreen(w: WatchState) {
         } else {
             rows.keepInView(w.guideRow)
         }
+    }
+}
+
+/**
+ * OK on a programme that can be watched later: held, its menu; a short press does what OK does, on letting go. On
+ * anything else OK works at once, as the other keys.
+ */
+private class GuideOk(private val w: WatchState, private val scope: kotlinx.coroutines.CoroutineScope) {
+    private var down = false
+    private var timer: kotlinx.coroutines.Job? = null
+
+    /** True when the key was dealt with here. */
+    fun key(e: KeyEvent): Boolean {
+        if (!isOk(e.key)) return false
+        val n = e.nativeKeyEvent
+        if (e.type == KeyEventType.KeyDown && n.repeatCount == 0) {
+            timer?.cancel()
+            down = w.guideSavable() != null
+            if (down) timer = scope.launch { delay(HOLD_MS); held() }
+            return down
+        }
+        val was = down
+        // Some remotes mark the hold themselves: no need to wait for the timer.
+        if (was && e.type == KeyEventType.KeyDown && n.isLongPress) held()
+        if (was && e.type == KeyEventType.KeyUp) {
+            timer?.cancel()
+            down = false
+            w.guideKey(GuideKey.OK, 1, false)
+        }
+        return was
+    }
+
+    private fun held() {
+        if (!down) return
+        timer?.cancel()
+        down = false
+        w.guideSavable()?.let { (e, p) -> w.askProgramme(e, p) }
     }
 }
 
@@ -220,7 +262,7 @@ private fun Toolbar(w: WatchState) {
         Chip(null, stringResource(R.string.guide_to_now), w.guideTool == 3, listOf(KEY_YELLOW))
         Spacer(Modifier.weight(1f))
         KeyHints(
-            listOf(
+            listOfNotNull(
                 "OK" to stringResource(when {
                     followed -> R.string.follow_stop
                     reminded -> R.string.remind_remove
@@ -228,6 +270,7 @@ private fun Toolbar(w: WatchState) {
                     back -> R.string.hint_watch_back
                     else -> R.string.hint_watch
                 }),
+                if (e != null && p != null && w.canSave(e, p)) stringResource(R.string.hint_ok_long) to stringResource(R.string.group_later) else null,
             ),
         )
     }
@@ -325,6 +368,7 @@ private fun GuideRow(w: WatchState, e: Lineup.Entry, focused: Boolean, start: Lo
                 val width = (maxWidth * ((to - from) / span) - CELL_GAP).coerceAtLeast(1.dp)
                 ProgrammeCell(
                     p, w.clock, archive = p.stop <= w.clock && w.canCatchUp(e, p), reminder = p.start > w.clock && w.hasReminder(e, p),
+                    saved = w.later.has(e, p),
                     focused = p == at, roomy = width > 36.dp,
                     modifier = Modifier.offset(x = maxWidth * ((from - start) / span)).width(width).fillMaxHeight(),
                 )
@@ -335,7 +379,7 @@ private fun GuideRow(w: WatchState, e: Lineup.Entry, focused: Boolean, start: Lo
 
 /** One programme in the grid: on now a little lighter, earlier ones dimmed (↺ where the archive has them). */
 @Composable
-private fun ProgrammeCell(p: Programme, time: Long, archive: Boolean, reminder: Boolean, focused: Boolean, roomy: Boolean, modifier: Modifier) {
+private fun ProgrammeCell(p: Programme, time: Long, archive: Boolean, reminder: Boolean, saved: Boolean, focused: Boolean, roomy: Boolean, modifier: Modifier) {
     val past = p.stop <= time
     val on = !past && p.start <= time
     val bg = when {
@@ -353,6 +397,7 @@ private fun ProgrammeCell(p: Programme, time: Long, archive: Boolean, reminder: 
             }
             if (archive) LineIcon("refresh", 11.dp, if (focused) CATCH_UP_ON_WHITE else CATCH_UP)
             if (reminder) LineIcon("bell", 11.dp, if (focused) INK_ON_WHITE else T.white)
+            if (saved) LineIcon("bookmark", 11.dp, if (focused) INK_ON_WHITE else T.white)
         }
     }
 }

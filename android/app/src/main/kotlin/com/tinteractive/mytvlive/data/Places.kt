@@ -46,7 +46,8 @@ object Places {
         return if (at < MIN_MS || watched(p, at)) others else (listOf(Place(channel, p.start, at)) + others).take(MAX)
     }
 
-    private fun watched(p: Programme, at: Long): Boolean {
+    /** Whether [p] counts as watched when it is left [at] millis after its start. */
+    fun watched(p: Programme, at: Long): Boolean {
         val length = p.stop - p.start
         return length - at < maxOf(MIN_MS, length / END_PART)
     }

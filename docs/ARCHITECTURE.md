@@ -11,6 +11,7 @@ android/app/src/main/kotlin/com/tinteractive/mytvlive/
   OrganiseState     the organise screen: moving channels, switching them off, own groups
   GuideMath         the guide grid's time arithmetic (pure, unit tested)
   ChannelLock       the PIN: which channels are locked, asking for it, too many tries
+  WatchLater        the programmes kept to watch later, as the screens see them
   SleepTimer, StillWatching, DoublePress    when the app closes, or asks to (pure, unit tested)
   player/           TvPlayer (Media3 ExoPlayer: HLS and MPEG-TS, reconnecting), SubtitlePicture (DVB subtitles),
                     PictureWatch and VersionWatch (a picture that hangs, a version that stutters; pure, unit tested)
@@ -33,6 +34,7 @@ state in the state classes above, so the remote always acts on exactly one thing
 | `Demo` | Made-up channels with a guide, to try the app | |
 | `Troubles` | Which versions of channels stuttered, and for how long they are tried last | |
 | `Places` | How far the viewer got in programmes from the archive | |
+| `Later` | The programmes kept to watch later: until they were watched or the archive lost them | |
 | `CatchUpUrl` | The address of a programme from the past, per provider type | |
 | `Store`, `ChannelCodec`, `Prefs`, `Secrets` | What is kept on the TV; passwords and links encrypted with an Android Keystore key | Private storage |
 | `Logos` | Channel logos, cached on disk | The addresses in the provider's list |

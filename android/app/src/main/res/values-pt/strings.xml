@@ -106,6 +106,9 @@
     <string name="badge_catchup">REVER</string>
     <string name="group_favourites">Favoritos</string>
     <string name="group_recent">Recentes</string>
+    <string name="group_later">Ver mais tarde</string>
+    <string name="later_remove">Tirar de Ver mais tarde</string>
+    <string name="later_until">Disponível até</string>
     <string name="favourite_add">Adicionar aos favoritos</string>
     <string name="favourite_remove">Remover dos favoritos</string>
     <string name="next_label">A seguir</string>

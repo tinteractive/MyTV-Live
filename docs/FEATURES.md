@@ -72,6 +72,9 @@ MyTV Live plays the subscription you already have. Everything works with the arr
   MyTV Live asks before it leaves a programme you are watching back.
 - **Watch on where you were:** a programme from the archive goes on where you left it. For a few seconds OK plays it
   from the start instead. When you nearly finished it, it begins at the start.
+- **Watch later:** hold OK on a programme in the guide or in a channel's programmes to keep it, also one that is still
+  to come. The group *Watch later*, at the top of the channel list, shows until when the archive has each of them. What
+  you watched to the end or what the archive has lost goes away by itself. Only for channels with catch-up.
 
 ![The TV guide, with the picture in a window](screenshots/guide.png)
 

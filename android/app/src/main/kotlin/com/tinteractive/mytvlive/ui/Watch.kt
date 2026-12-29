@@ -190,6 +190,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
         if (w.closeAsk) CloseAsk(w, onClose)
         if (w.stillAsk) StillAsk(w, onClose)
         w.followAsk?.let { (e, p) -> FollowAsk(w, e, p) }
+        w.programmeMenu?.let { (e, p) -> ProgrammeMenu(w, e, p) }
         if (w.lock.ask != null) PinPad(w.lock)
     }
     }
@@ -203,9 +204,6 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
  * the list's height, which leaves the top row cut in half.)
  */
 private val PLAIN_SCROLL = object : androidx.compose.foundation.gestures.BringIntoViewSpec {}
-
-/** A key on the picture; true when it was used. Zapping acts on the press (held keys do not race through channels). */
-private fun isOk(k: Key) = k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter
 
 /** Keys while watching from the archive; null = not an archive key (handled as when live). */
 private fun archiveKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent): Boolean? {
@@ -234,7 +232,6 @@ private fun archiveKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent)
 }
 
 
-private const val HOLD_MS = 600L
 private const val CONNECT_QUIET_MS = 2_500L
 private const val ZOOM = 4f / 3f
 
@@ -260,6 +257,7 @@ private fun okKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent, okDo
     return true
 }
 
+/** A key on the picture; true when it was used. Zapping acts on the press (held keys do not race through channels). */
 private fun watchKey(w: WatchState, e: androidx.compose.ui.input.key.KeyEvent): Boolean {
     val first = e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0
     val zap = when (e.key) {
@@ -360,7 +358,7 @@ private fun isOnline(c: android.content.Context): Boolean = runCatching {
 
 private const val ONLINE_CHECK_MS = 5_000L
 private const val FOCUS_GUARD_MS = 400L
-private const val FOCUS_TRIES = 12
+internal const val FOCUS_TRIES = 12
 
 @Composable
 private fun Spinner() {
@@ -504,6 +502,7 @@ internal fun groupLabel(w: WatchState, g: String?): String = when (g) {
     null -> stringResource(R.string.countries_all)
     WatchState.FAVOURITES -> stringResource(R.string.group_favourites)
     WatchState.RECENT -> stringResource(R.string.group_recent)
+    WatchState.LATER -> stringResource(R.string.group_later)
     WatchState.OFF -> stringResource(R.string.org_off_group)
     else -> w.genreOf(g)?.let { stringResource(genreName(it)) } ?: w.groupName(g)
 }
@@ -531,6 +530,9 @@ private fun ChannelList(w: WatchState) {
     var shown by remember {
         mutableStateOf(w.group.takeIf { it in w.allGroups })
     }
+    // The programmes to watch later are a group of their own, above the others.
+    val later = remember(w.later.list, w.entries, w.guide, w.clock, w.lock.open) { w.laterRows() }
+    val laterFocus = remember { FocusRequester() }
     val channels = remember(shown, w.entries, w.favourites, w.recent, w.arrangement, w.genreNow, w.lock.open) { w.channelsIn(shown) }
     val counts = remember(w.entries, w.favourites, w.recent, w.arrangement, w.genreNow, w.lock.open) { w.groupCounts() }
     val listState = rememberLazyListState()
@@ -563,7 +565,7 @@ private fun ChannelList(w: WatchState) {
         channels.getOrNull(cursor)?.let { focusRow(it) }
         moving[0] = false
     }
-    val groups = w.allGroups
+    val groups = if (later.isEmpty()) w.allGroups else listOf(WatchState.LATER) + w.allGroups
     // The group shown is gone (the last favourite removed, a group switched off): all channels instead.
     LaunchedEffect(groups) { if (shown !in groups) shown = null }
     // Whether the focus is somewhere in the list. When it is nowhere (the list opened on a group without the channel
@@ -590,7 +592,9 @@ private fun ChannelList(w: WatchState) {
                         // that happens to be at the same height as the group.
                         .onPreviewKeyEvent { k ->
                             if (k.key != Key.DirectionRight) return@onPreviewKeyEvent false
-                            if (k.type == KeyEventType.KeyDown) {
+                            if (k.type == KeyEventType.KeyDown && shown == WatchState.LATER) {
+                                quietly { laterFocus.requestFocus() }
+                            } else if (k.type == KeyEventType.KeyDown) {
                                 val inView = listState.layoutInfo.visibleItemsInfo.map { it.index }
                                 val at = channels.indexOf(w.current).takeIf { it in inView } ?: listState.firstVisibleItemIndex
                                 channels.getOrNull(at)?.let { quietly { focusOf(it).requestFocus() } }
@@ -609,12 +613,14 @@ private fun ChannelList(w: WatchState) {
                             g == null -> "list"
                             w.lock.isGroupLocked(g) -> "lock"
                             w.genreOf(g) != null -> "play"
+                            g == WatchState.LATER -> "bookmark"
                             g == WatchState.FAVOURITES -> "star"
                             g == WatchState.RECENT -> "clock"
                             w.isOwnGroup(g) -> "tag"
                             else -> "folder"
                         }
-                        GroupRow(groupLabel(w, g), shown == g, icon = icon, count = counts[g]?.let(nf::format), focus = if (shown == g) groupFocus else null,
+                        val count = if (g == WatchState.LATER) later.size else counts[g]
+                        GroupRow(groupLabel(w, g), shown == g, icon = icon, count = count?.let(nf::format), focus = if (shown == g) groupFocus else null,
                             // Only groups that keep their channels can be locked.
                             onMenu = if (g != null && g in w.groups) ({ w.groupMenu = g }) else null) { shown = g }
                     }
@@ -623,9 +629,13 @@ private fun ChannelList(w: WatchState) {
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 7.dp), verticalAlignment = Alignment.Bottom) {
                         BasicText(groupLabel(w, shown), Modifier.weight(1f), style = T.ui(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        BasicText(stringResource(R.string.list_hint), Modifier.padding(start = 8.dp), style = T.ui(10, color = T.faint), maxLines = 1)
+                        if (shown != WatchState.LATER) BasicText(stringResource(R.string.list_hint), Modifier.padding(start = 8.dp), style = T.ui(10, color = T.faint), maxLines = 1)
                         // The time in the panel (top right of the screen is where channels put their logo).
                         BasicText(clock(w.clock), Modifier.padding(start = 16.dp), style = T.ui(14, FontWeight.Medium), maxLines = 1)
+                    }
+                    if (shown == WatchState.LATER) {
+                        LaterList(w, later, laterFocus, Modifier.weight(1f).fillMaxWidth())
+                        return@Column
                     }
                     // Up and Down are counted here and the focus follows: left to itself, a held key outruns the list
                     // (rows are made as they scroll in), so the focus stutters and stops where no row is ready yet.
@@ -761,7 +771,7 @@ private fun GroupMenu(w: WatchState, g: String) {
 }
 
 @Composable
-private fun MenuRow(icon: String, text: String, focus: FocusRequester? = null, onClick: () -> Unit) {
+internal fun MenuRow(icon: String, text: String, focus: FocusRequester? = null, onClick: () -> Unit) {
     FocusRow(onClick, Modifier.fillMaxWidth(), radius = 12.dp, focusRequester = focus) { f ->
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             LineIcon(icon, 19.dp, if (f) INK_ON_WHITE else Color.White)
