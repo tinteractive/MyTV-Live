@@ -106,6 +106,9 @@
     <string name="badge_catchup">REPLAY</string>
     <string name="group_favourites">Favoris</string>
     <string name="group_recent">Récents</string>
+    <string name="group_later">À regarder plus tard</string>
+    <string name="later_remove">Retirer de À regarder plus tard</string>
+    <string name="later_until">Disponible jusqu’à</string>
     <string name="favourite_add">Ajouter aux favoris</string>
     <string name="favourite_remove">Retirer des favoris</string>
     <string name="next_label">Ensuite</string>

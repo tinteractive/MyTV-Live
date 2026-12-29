@@ -64,7 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private fun isOk(k: Key) = k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter
+internal fun isOk(k: Key) = k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter
 
 /**
  * Remote-safe click: fires on key-up, and only when the key-down was received here too, so the OK press that opened
@@ -120,7 +120,8 @@ fun Modifier.tvClick(onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Mo
         }
 }
 
-private const val HOLD_MS = 600L
+/** OK held this long is a hold. */
+internal const val HOLD_MS = 600L
 
 /**
  * A focusable surface in MyTV's style: white with dark text when focused (slightly larger, with a shadow), a faint

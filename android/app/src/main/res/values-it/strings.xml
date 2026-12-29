@@ -106,6 +106,9 @@
     <string name="badge_catchup">RIVEDI</string>
     <string name="group_favourites">Preferiti</string>
     <string name="group_recent">Recenti</string>
+    <string name="group_later">Guarda più tardi</string>
+    <string name="later_remove">Togli da Guarda più tardi</string>
+    <string name="later_until">Disponibile fino a</string>
     <string name="favourite_add">Aggiungi ai preferiti</string>
     <string name="favourite_remove">Togli dai preferiti</string>
     <string name="next_label">A seguire</string>

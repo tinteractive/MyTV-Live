@@ -6,6 +6,9 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 
 ## Unreleased
 
+- **Watch later:** hold OK on a programme in the TV guide or in a channel's programmes to keep it, also one that is
+  still to come. The group *Watch later* at the top of the channel list shows them, with until when the archive has
+  them. What you watched to the end, or what the archive no longer has, goes away by itself. For channels with catch-up.
 - **Watch on where you were:** a programme from the archive goes on where you left it, also from the Continue watching
   card on your home screen. For a few seconds OK plays it from the start. A programme you nearly finished begins at its
   start again.

@@ -106,6 +106,9 @@
     <string name="badge_catchup">TERUGKIJKEN</string>
     <string name="group_favourites">Favorieten</string>
     <string name="group_recent">Recent</string>
+    <string name="group_later">Later kijken</string>
+    <string name="later_remove">Uit Later kijken halen</string>
+    <string name="later_until">Te zien tot</string>
     <string name="favourite_add">Toevoegen aan favorieten</string>
     <string name="favourite_remove">Uit favorieten halen</string>
     <string name="next_label">Straks</string>

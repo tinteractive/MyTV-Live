@@ -59,7 +59,7 @@ import java.time.ZoneId
 /**
  * A channel's programmes (channel list → Right), where the channel list was: earlier ones first (watchable from the
  * archive where the channel allows, marked ↺), the one on now, then later ones. Opens on "Now". OK on an earlier
- * programme plays it from the archive; on the one on now: live (OK held: from its start). The header shows the day
+ * programme plays it from the archive; on the one on now: live. OK held: its menu ([ProgrammeMenu]). The header shows the day
  * in focus and the one before it.
  */
 @Composable
@@ -68,11 +68,11 @@ fun ScheduleList(w: WatchState) {
     val list = remember(e, w.guide, w.lock.open) { w.scheduleOf(e) }
     val nowIndex = list.indexOfFirst { it.stop > w.clock }.coerceAtLeast(0)
     val focus = remember { FocusRequester() }
-    // The programme a reminder was asked for: the focus returns to it after the question.
+    // The programme whose menu or reminder was asked for: the focus returns to it after the question.
     var askedFor by remember { mutableStateOf<Programme?>(null) }
     val asked = remember { FocusRequester() }
-    LaunchedEffect(w.followAsk) {
-        val p = w.followAsk?.second
+    LaunchedEffect(w.followAsk, w.programmeMenu) {
+        val p = (w.followAsk ?: w.programmeMenu)?.second
         if (p != null) askedFor = p
         else if (askedFor != null) {
             awaitFrame()
@@ -94,7 +94,10 @@ fun ScheduleList(w: WatchState) {
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     ChannelTile(w.logos, e, 40.dp)
                     BasicText(e.name, Modifier.padding(start = 12.dp).weight(1f), style = T.ui(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BasicText(clock(w.clock), Modifier.padding(start = 12.dp), style = T.ui(14, FontWeight.Medium), maxLines = 1)
+                    if (e.catchUp != null && !w.lock.isLocked(e)) {
+                        KeyHints(listOf(stringResource(R.string.hint_ok_long) to stringResource(R.string.group_later)), Modifier.padding(start = 12.dp))
+                    }
+                    BasicText(clock(w.clock), Modifier.padding(start = 16.dp), style = T.ui(14, FontWeight.Medium), maxLines = 1)
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f)))
                 Spacer(Modifier.height(6.dp))
@@ -164,7 +167,7 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
         }
     }
     FocusRow(onClick, Modifier.fillMaxWidth(), radius = 12.dp, focusRequester = focus,
-        idle = if (now) Color.White.copy(alpha = 0.10f) else Color.Transparent, onLongClick = if (now && archive) ({ w.playArchive(e, p, from = 0L) }) else null) { f ->
+        idle = if (now) Color.White.copy(alpha = 0.10f) else Color.Transparent, onLongClick = if (w.canSave(e, p)) ({ w.askProgramme(e, p) }) else null) { f ->
         Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(clock(p.start) + "–" + clock(p.stop), Modifier.width(108.dp), style = T.ui(12, color = if (f) INK_SUB else if (past) T.faint else T.dim),
                 maxLines = 1)
@@ -184,6 +187,7 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
                 }
                 sub?.let { BasicText(it, Modifier.padding(top = 1.dp), style = T.ui(10, color = if (f) INK_SUB else T.dim), maxLines = 1) }
             }
+            if (w.later.has(e, p)) LineIcon("bookmark", 14.dp, if (f) INK_ON_WHITE else T.white, Modifier.padding(end = 6.dp))
             when {
                 now -> NowPill()
                 past && archive -> LineIcon("refresh", 14.dp, if (f) CATCH_UP_ON_WHITE else CATCH_UP)

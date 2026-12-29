@@ -106,6 +106,9 @@
     <string name="badge_catchup">CATCH-UP</string>
     <string name="group_favourites">Favourites</string>
     <string name="group_recent">Recent</string>
+    <string name="group_later">Watch later</string>
+    <string name="later_remove">Remove from Watch later</string>
+    <string name="later_until">Available until</string>
     <string name="favourite_add">Add to favourites</string>
     <string name="favourite_remove">Remove from favourites</string>
     <string name="next_label">Next</string>

@@ -106,6 +106,9 @@
     <string name="badge_catchup">EN DIFERIDO</string>
     <string name="group_favourites">Favoritos</string>
     <string name="group_recent">Recientes</string>
+    <string name="group_later">Ver más tarde</string>
+    <string name="later_remove">Quitar de Ver más tarde</string>
+    <string name="later_until">Disponible hasta</string>
     <string name="favourite_add">Añadir a favoritos</string>
     <string name="favourite_remove">Quitar de favoritos</string>
     <string name="next_label">Después</string>
