@@ -188,6 +188,7 @@ S = {
 'picture_fill': ['Fill', 'Vullend', 'Füllend', 'Rempli'],
 'track_n': ['Track %1$s', 'Spoor %1$s', 'Spur %1$s', 'Piste %1$s'],
 'info_none': ['No programme information for this channel', 'Geen programma-informatie voor deze zender', 'Keine Sendungsinfos für diesen Sender', 'Pas d’infos programme pour cette chaîne'],
+'resume_from': ['Continues from %1$s', 'Verder vanaf %1$s', 'Weiter ab %1$s', 'Reprise à %1$s'],
 'opt_from_start': ['From the start', 'Vanaf het begin', 'Von Anfang an', 'Depuis le début'],
 'opt_from_start_sub': ['Began at %1$s', 'Begon om %1$s', 'Begann um %1$s', 'A commencé à %1$s'],
 'catchup_days': ['Catch-up %1$d days', 'Terugkijken %1$d dagen', 'Replay %1$d Tage', 'Replay %1$d jours'],

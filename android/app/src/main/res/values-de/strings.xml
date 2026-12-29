@@ -125,6 +125,7 @@
     <string name="picture_fill">Füllend</string>
     <string name="track_n">Spur %1$s</string>
     <string name="info_none">Keine Sendungsinfos für diesen Sender</string>
+    <string name="resume_from">Weiter ab %1$s</string>
     <string name="opt_from_start">Von Anfang an</string>
     <string name="opt_from_start_sub">Begann um %1$s</string>
     <string name="catchup_days">Replay %1$d Tage</string>

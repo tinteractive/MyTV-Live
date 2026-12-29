@@ -115,7 +115,7 @@ private fun MainOptions(w: WatchState, e: com.tinteractive.mytvlive.data.Lineup.
         stringResource(if (place > 0) R.string.yes_value else R.string.no_value)) { w.toggleFavourite(e) }
     // From the start: only for a programme on now, on a channel with catch-up.
     w.nowAndNext(e).first?.takeIf { w.canCatchUp(e, it) }?.let { now ->
-        OptRow("restart", stringResource(R.string.opt_from_start), stringResource(R.string.opt_from_start_sub, clock(now.start)), "") { w.playArchive(e, now) }
+        OptRow("restart", stringResource(R.string.opt_from_start), stringResource(R.string.opt_from_start_sub, clock(now.start)), "") { w.playArchive(e, now, from = 0L) }
     }
     // Every episode of what is on now (a coming one: OK on it in the guide).
     (w.archive ?: w.nowAndNext(e).first)?.let { p ->

@@ -125,6 +125,7 @@
     <string name="picture_fill">Rempli</string>
     <string name="track_n">Piste %1$s</string>
     <string name="info_none">Pas d’infos programme pour cette chaîne</string>
+    <string name="resume_from">Reprise à %1$s</string>
     <string name="opt_from_start">Depuis le début</string>
     <string name="opt_from_start_sub">A commencé à %1$s</string>
     <string name="catchup_days">Replay %1$d jours</string>

@@ -6,6 +6,9 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 
 ## Unreleased
 
+- **Watch on where you were:** a programme from the archive goes on where you left it, also from the Continue watching
+  card on your home screen. For a few seconds OK plays it from the start. A programme you nearly finished begins at its
+  start again.
 - **Channels that stutter:** when your provider has a channel several times and the one playing stops three times within
   three minutes, MyTV Live goes to the next version by itself. When that one plays well, the one that stuttered is tried
   last for a day, and for a week when it happens again. The quality in the information card is of the version playing.

@@ -164,15 +164,17 @@ private fun ProgrammeRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: Fo
         }
     }
     FocusRow(onClick, Modifier.fillMaxWidth(), radius = 12.dp, focusRequester = focus,
-        idle = if (now) Color.White.copy(alpha = 0.10f) else Color.Transparent, onLongClick = if (now && archive) ({ w.playArchive(e, p) }) else null) { f ->
+        idle = if (now) Color.White.copy(alpha = 0.10f) else Color.Transparent, onLongClick = if (now && archive) ({ w.playArchive(e, p, from = 0L) }) else null) { f ->
         Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(clock(p.start) + "–" + clock(p.stop), Modifier.width(108.dp), style = T.ui(12, color = if (f) INK_SUB else if (past) T.faint else T.dim),
                 maxLines = 1)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 BasicText(p.title, style = T.ui(13, FontWeight.Bold, if (f) INK_ON_WHITE else if (past && !archive) T.faint else T.white),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val left = if (past && archive) w.placeOf(e, p) else null
                 val sub = when {
                     now -> untilText(p.stop - w.clock)
+                    left != null -> stringResource(R.string.resume_from, duration(left))
                     f && past && archive -> stringResource(R.string.sched_ended_ok)
                     f && past -> stringResource(R.string.guide_ended)
                     followed -> stringResource(R.string.follow_set)
@@ -308,7 +310,7 @@ private const val ARCHIVE_BAR_MS = 4_000L
 private const val POSITION_STEP_MS = 500L
 
 /** 8:12 or 1:05:30. */
-private fun duration(ms: Long): String {
+internal fun duration(ms: Long): String {
     val s = (ms.coerceAtLeast(0) / 1000).toInt()
     val h = s / 3600
     val m = s % 3600 / 60

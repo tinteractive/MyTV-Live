@@ -121,6 +121,12 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
                     if (e.type == KeyEventType.KeyUp) w.followReminder()
                     return@onKeyEvent true
                 }
+                // Watching on where the viewer was: OK plays it from the start. On a new press only: letting go of the OK
+                // that chose the programme arrives here too.
+                if (w.resumedAt != null && isOk(e.key)) {
+                    if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) w.fromStart()
+                    return@onKeyEvent true
+                }
                 // From the archive: OK pauses, Left/Right skip 30 s (held: on and on); the rest as when live.
                 if (w.archive != null) archiveKey(w, e)?.let { return@onKeyEvent it }
                 if (isOk(e.key)) okKey(w, e, okDown) { hold[0]?.cancel(); hold[0] = scope.launch { delay(HOLD_MS); if (okDown[0] && !okDown[1]) { okDown[1] = true; w.overlay = Overlay.INFO } } }
@@ -162,7 +168,7 @@ fun WatchScreen(w: WatchState, app: AppState, player: TvPlayer, onClose: () -> U
         ArchiveBar(w)
         if (w.liveAsk) LiveAsk(w)
         UpdatedNote()
-        if (w.sleepNotice) SleepCard(w) else ReminderCard(w)
+        if (w.sleepNotice) SleepCard(w) else if (w.reminderDue != null) ReminderCard(w) else ResumedCard(w)
         if (w.noPauseNote && w.overlay == Overlay.NONE) {
             Box(Modifier.fillMaxSize().padding(top = 58.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
                 Glass(radius = 19.dp) {
@@ -950,6 +956,21 @@ private fun ReminderCard(w: WatchState) {
                 if (w.overlay == Overlay.NONE) {
                     KeyHints(listOf("OK" to stringResource(R.string.hint_watch), stringResource(R.string.key_back) to stringResource(R.string.remind_close)))
                 }
+            }
+        }
+    }
+}
+
+/** A programme from the archive goes on where it was left: said at the top right, with OK for its start. */
+@Composable
+private fun ResumedCard(w: WatchState) {
+    val at = w.resumedAt ?: return
+    if (w.overlay != Overlay.NONE) return
+    Box(Modifier.fillMaxSize().padding(top = SAFE_Y + 10.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
+        Glass(Modifier.width(300.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BasicText(stringResource(R.string.resume_from, duration(at)), style = T.ui(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                KeyHints(listOf("OK" to stringResource(R.string.opt_from_start)))
             }
         }
     }

@@ -125,6 +125,7 @@
     <string name="picture_fill">Fill</string>
     <string name="track_n">Track %1$s</string>
     <string name="info_none">No programme information for this channel</string>
+    <string name="resume_from">Continues from %1$s</string>
     <string name="opt_from_start">From the start</string>
     <string name="opt_from_start_sub">Began at %1$s</string>
     <string name="catchup_days">Catch-up %1$d days</string>

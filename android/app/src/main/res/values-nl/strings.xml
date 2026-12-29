@@ -125,6 +125,7 @@
     <string name="picture_fill">Vullend</string>
     <string name="track_n">Spoor %1$s</string>
     <string name="info_none">Geen programma-informatie voor deze zender</string>
+    <string name="resume_from">Verder vanaf %1$s</string>
     <string name="opt_from_start">Vanaf het begin</string>
     <string name="opt_from_start_sub">Begon om %1$s</string>
     <string name="catchup_days">Terugkijken %1$d dagen</string>
