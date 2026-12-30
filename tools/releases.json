@@ -1,5 +1,31 @@
 [
  {
+  "version": "2026.12.7",
+  "date": "2026-12-30",
+  "notes": [
+   {
+    "tag": "new",
+    "en": "Appearance: choose from four themes and three text sizes, in Settings → Appearance.",
+    "nl": "Weergave: kies uit vier thema’s en drie tekstgroottes, in Instellingen → Weergave.",
+    "de": "Darstellung: Wähle aus vier Designs und drei Textgrößen, in Einstellungen → Darstellung.",
+    "fr": "Apparence : choisis parmi quatre thèmes et trois tailles de texte, dans Paramètres → Apparence.",
+    "es": "Apariencia: elige entre cuatro temas y tres tamaños de texto, en Ajustes → Apariencia.",
+    "it": "Aspetto: scegli tra quattro temi e tre dimensioni del testo, in Impostazioni → Aspetto.",
+    "pt": "Aparência: escolha entre quatro temas e três tamanhos de texto, em Configurações → Aparência."
+   },
+   {
+    "tag": "improved",
+    "en": "Going fast through the groups in the channel list is smooth now: the list keeps up when you hold Up or Down.",
+    "nl": "Snel door de groepen in de zenderlijst gaan loopt nu soepel: de lijst houdt je bij als je omhoog of omlaag ingedrukt houdt.",
+    "de": "Schnell durch die Gruppen der Senderliste gehen läuft jetzt flüssig: Die Liste hält mit, wenn du Hoch oder Runter gedrückt hältst.",
+    "fr": "Parcourir vite les groupes de la liste des chaînes est maintenant fluide : la liste suit quand tu maintiens Haut ou Bas.",
+    "es": "Recorrer rápido los grupos de la lista de canales ahora es fluido: la lista te sigue si mantienes pulsado arriba o abajo.",
+    "it": "Scorrere veloci i gruppi nell’elenco dei canali ora è fluido: l’elenco ti segue se tieni premuto su o giù.",
+    "pt": "Passar rápido pelos grupos da lista de canais agora é fluido: a lista acompanha quando você segura para cima ou para baixo."
+   }
+  ]
+ },
+ {
   "version": "2026.12.6",
   "date": "2026-12-29",
   "notes": [
