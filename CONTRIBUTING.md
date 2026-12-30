@@ -41,7 +41,7 @@ keep it that way.
 - Nothing new is sent off the TV without discussion, and whatever is sent is listed in [docs/PRIVACY.md](docs/PRIVACY.md).
 - No API keys or other secrets in the code.
 - New dependencies need a good reason: the APK is about 2 MB and should stay small.
-- Out of scope: recording, multiview, themes, social features, VPN, plugins and statistics.
+- Out of scope: recording, multiview, social features, VPN, plugins and statistics.
 
 ## Making a change
 

@@ -95,6 +95,11 @@ MyTV Live plays the subscription you already have. Everything works with the arr
   settings as one file on your phone, and puts it back on a new TV or after installing again. Your subscription, PIN and
   locks are not in the file.
 
+## Appearance
+
+- **Themes** in Settings → Appearance: Dark, Black (for OLED screens and dark rooms), Blue, and High contrast.
+- **Text size:** normal, large or extra large, on every screen but the setup wizard. Subtitles keep their own size.
+
 ## With your home screen
 
 - What you watched last appears in **Continue watching** (Android TV's Watch Next row, also in
@@ -109,4 +114,4 @@ MyTV Live plays the subscription you already have. Everything works with the arr
 
 ## What it does not do
 
-No recording, no multiview, no films and series library, no themes, and no channels of its own.
+No recording, no multiview, no films and series library, and no channels of its own.

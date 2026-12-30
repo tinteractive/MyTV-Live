@@ -284,6 +284,16 @@
     <string name="upd_weekly_sub">Vraagt alleen GitHub naar de nieuwste versie</string>
     <string name="edit_done">Klaar</string>
     <string name="set_section_channels">Zenders</string>
+    <string name="set_section_look">Weergave</string>
+    <string name="look_theme">Thema</string>
+    <string name="theme_dark">Donker</string>
+    <string name="theme_black">Zwart</string>
+    <string name="theme_blue">Blauw</string>
+    <string name="theme_contrast">Hoog contrast</string>
+    <string name="look_size">Tekstgrootte</string>
+    <string name="size_normal">Normaal</string>
+    <string name="size_large">Groot</string>
+    <string name="size_extra">Extra groot</string>
     <string name="set_section_system">Systeem</string>
     <string name="set_refresh_all">Zenders en tv-gids bijwerken</string>
     <string name="refresh_times">Gaat elke dag vanzelf · laatst bijgewerkt %1$s</string>

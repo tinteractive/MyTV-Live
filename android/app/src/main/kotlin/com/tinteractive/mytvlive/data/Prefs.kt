@@ -102,6 +102,14 @@ class Prefs(context: Context) : com.tinteractive.mytvlive.ChannelLock.Keep {
         get() = p.getString(KEY_PICTURE, "FIT") ?: "FIT"
         set(v) { p.edit().putString(KEY_PICTURE, v).apply() }
 
+    /** How the app looks ([com.tinteractive.mytvlive.ui.Look]): the theme and the size of the text. */
+    var theme: String
+        get() = p.getString(KEY_THEME, "DARK") ?: "DARK"
+        set(v) { p.edit().putString(KEY_THEME, v).apply() }
+    var textSize: String
+        get() = p.getString(KEY_TEXT_SIZE, "NORMAL") ?: "NORMAL"
+        set(v) { p.edit().putString(KEY_TEXT_SIZE, v).apply() }
+
     /** Favourite channels (entry ids), in the viewer's order. */
     var favourites: List<String>
         get() = ids(KEY_FAVOURITES)
@@ -149,6 +157,8 @@ class Prefs(context: Context) : com.tinteractive.mytvlive.ChannelLock.Keep {
         private const val KEY_TUNNELING = "tunneling"
         private const val KEY_ZAP_REVERSE = "zapReverse"
         private const val KEY_PICTURE = "picture"
+        private const val KEY_THEME = "theme"
+        private const val KEY_TEXT_SIZE = "textSize"
         private const val KEY_FAVOURITES = "favourites"
         private const val KEY_RECENT = "recent"
         private const val KEY_LAST_VERSIONS = "lastVersions"

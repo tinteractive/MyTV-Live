@@ -342,7 +342,7 @@ private fun NotPlaying(w: WatchState) {
         Glass(Modifier.width(520.dp)) {
             Column(Modifier.padding(horizontal = 26.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(stringResource(if (online) R.string.status_failed_title else R.string.status_offline_title), style = T.ui(17, FontWeight.Bold))
-                BasicText(stringResource(if (online) R.string.status_failed_text else R.string.status_offline_text), style = T.ui(12, color = Color.White.copy(alpha = 0.75f)))
+                BasicText(stringResource(if (online) R.string.status_failed_text else R.string.status_offline_text), style = T.ui(12, color = T.soft(0.75f)))
                 KeyHints(listOf("\u25B2 \u25BC" to stringResource(R.string.status_failed_other), "\u25C0" to stringResource(R.string.hint_channels)), Modifier.padding(top = 6.dp))
             }
         }
@@ -583,7 +583,7 @@ private fun ChannelList(w: WatchState) {
         if (e == null || !focusRow(e)) quietly { groupFocus.requestFocus() }
     }
     Box(Modifier.fillMaxSize().padding(start = SAFE_X, top = 29.dp, bottom = 29.dp)) {
-        Glass(Modifier.width(LIST_W).fillMaxHeight().onFocusChanged { inside = it.hasFocus }) {
+        Glass(Modifier.width(minOf(LIST_W.withText, LIST_MAX_W)).fillMaxHeight().onFocusChanged { inside = it.hasFocus }) {
             Row(Modifier.fillMaxSize().padding(15.dp)) {
                 // Coming in from the channels, the focus goes to the group they belong to (not the row at that height).
                 LazyColumn(
@@ -723,6 +723,8 @@ private const val TOP_ROWS = 4
 private const val GROUPS_IN_VIEW = 12
 /** Wide enough for now and next beside each channel; the picture stays in view on the right. */
 private val LIST_W = 840.dp
+/** The whole screen, but for its safe area. */
+private val LIST_MAX_W = 864.dp
 private val GROUPS_W = 250.dp
 private val NEXT_W = 150.dp
 
@@ -731,7 +733,7 @@ private val NEXT_W = 150.dp
 private fun ChannelMenu(w: WatchState, e: Lineup.Entry, close: () -> Unit) {
     val first = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().padding(end = SAFE_X + 24.dp, top = 110.dp), contentAlignment = Alignment.TopEnd) {
-        Glass(Modifier.width(360.dp), radius = 22.dp) {
+        Glass(Modifier.width(360.dp.withText), radius = 22.dp) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.padding(start = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     ChannelTile(w.logos, e, 46.dp)
@@ -760,7 +762,7 @@ private fun ChannelMenu(w: WatchState, e: Lineup.Entry, close: () -> Unit) {
 private fun GroupMenu(w: WatchState, g: String) {
     val first = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().padding(start = SAFE_X + GROUPS_W + 30.dp, top = 110.dp)) {
-        Glass(Modifier.width(360.dp), radius = 22.dp) {
+        Glass(Modifier.width(360.dp.withText), radius = 22.dp) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 BasicText(groupLabel(w, g), Modifier.padding(start = 4.dp, bottom = 4.dp), style = T.ui(14, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 MenuRow("lock", stringResource(if (w.lock.isGroupLocked(g)) R.string.lock_group_off else R.string.lock_group), first) { w.toggleGroupLock(g) }
@@ -814,7 +816,7 @@ private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, o
     }, radius = 12.dp, focusRequester = focus, idle = Color.Transparent, onLongClick = onMenu) { f ->
         val (now, next) = w.nowAndNext(e)
         Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.width(32.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.width(32.dp.withText), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (e == w.current) Box(Modifier.padding(end = 4.dp).size(5.dp).clip(CircleShape).background(OK_GREEN))
                 BasicText("${w.numberOf(e)}", style = T.ui(12, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1)
             }
@@ -889,7 +891,7 @@ private fun Question(title: String, text: String?, stay: String, onStay: () -> U
     val center = androidx.compose.ui.text.style.TextAlign.Center
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(460.dp).clip(shape).background(TILE_DARK).border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            Modifier.width(460.dp.withText).clip(shape).background(TILE_DARK).border(1.dp, EDGE, shape)
                 .padding(horizontal = 24.dp, vertical = 26.dp)
                 .focusProperties { onExit = { cancelFocusChange() } }.focusGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -948,18 +950,18 @@ private fun ReminderCard(w: WatchState) {
     val e = w.reminderChannel(r) ?: return
     val begun = w.clock >= r.start
     Box(Modifier.fillMaxSize().padding(top = SAFE_Y + 10.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
-        Glass(Modifier.width(430.dp)) {
+        Glass(Modifier.width(430.dp.withText)) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon("bell", 14.dp, Color.White.copy(alpha = 0.75f))
+                    LineIcon("bell", 14.dp, T.soft(0.75f))
                     BasicText(if (begun) stringResource(R.string.remind_begun) else stringResource(R.string.remind_soon, clock(r.start)),
-                        Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium, Color.White.copy(alpha = 0.75f)), maxLines = 1)
+                        Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium, T.soft(0.75f)), maxLines = 1)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ChannelTile(w.logos, e, 40.dp)
                     Column(Modifier.padding(start = 12.dp)) {
                         BasicText(r.title, style = T.ui(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        BasicText(e.name, style = T.ui(11, color = Color.White.copy(alpha = 0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BasicText(e.name, style = T.ui(11, color = T.soft(0.7f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 // The keys only work on the picture: in a menu the card is just a notice.
@@ -977,7 +979,7 @@ private fun ResumedCard(w: WatchState) {
     val at = w.resumedAt ?: return
     if (w.overlay != Overlay.NONE) return
     Box(Modifier.fillMaxSize().padding(top = SAFE_Y + 10.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
-        Glass(Modifier.width(300.dp)) {
+        Glass(Modifier.width(300.dp.withText)) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicText(stringResource(R.string.resume_from, duration(at)), style = T.ui(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 KeyHints(listOf("OK" to stringResource(R.string.opt_from_start)))
@@ -990,11 +992,11 @@ private fun ResumedCard(w: WatchState) {
 @Composable
 private fun SleepCard(w: WatchState) {
     Box(Modifier.fillMaxSize().padding(top = SAFE_Y + 10.dp, end = SAFE_X), contentAlignment = Alignment.TopEnd) {
-        Glass(Modifier.width(430.dp)) {
+        Glass(Modifier.width(430.dp.withText)) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon("moon", 14.dp, Color.White.copy(alpha = 0.75f))
-                    BasicText(stringResource(R.string.opt_sleep), Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium, Color.White.copy(alpha = 0.75f)), maxLines = 1)
+                    LineIcon("moon", 14.dp, T.soft(0.75f))
+                    BasicText(stringResource(R.string.opt_sleep), Modifier.padding(start = 7.dp), style = T.ui(11, FontWeight.Medium, T.soft(0.75f)), maxLines = 1)
                 }
                 BasicText(stringResource(R.string.sleep_soon), style = T.ui(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The keys only work on the picture: in a menu the card is just a notice.
@@ -1016,7 +1018,7 @@ internal fun KeyHints(keys: List<Pair<String, String>>, modifier: Modifier = Mod
                     BasicText(k, style = T.ui(10, FontWeight.Bold), maxLines = 1)
                 }
                 Spacer(Modifier.width(4.dp))
-                BasicText(text, style = T.ui(10, color = Color.White.copy(alpha = 0.62f)), maxLines = 1)
+                BasicText(text, style = T.ui(10, color = T.soft(0.62f)), maxLines = 1)
             }
         }
     }

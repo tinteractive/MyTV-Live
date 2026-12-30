@@ -12,7 +12,7 @@ class BackupTest {
         Arrangement(listOf("NL|NPO 1", "NL|NPO 2"), setOf("NL|NPO 3"), listOf(Arrangement.OwnGroup("News", listOf("NL|NPO 1")))),
         listOf("NL|NPO 2"),
         Store.Organise(setOf("NL", "BE"), stripNames = false, all = false),
-        Backup.Settings(language = "nl", sound = "", subtitles = "nl", quality = "BEST", picture = "FILL", zapReverse = true),
+        Backup.Settings(language = "nl", sound = "", subtitles = "nl", quality = "BEST", picture = "FILL", zapReverse = true, theme = "BLUE", textSize = "LARGE"),
     )
 
     private fun file(rest: String) = """{"app":"MyTV Live","format":1,$rest}"""

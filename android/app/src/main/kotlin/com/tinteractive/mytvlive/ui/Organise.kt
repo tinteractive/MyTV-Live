@@ -249,7 +249,7 @@ private sealed interface Side {
 
 private val LEFT_W = 270.dp
 private val CARD_PAD = 22.dp
-private val HINT = Color.White.copy(alpha = 0.62f)
+private val HINT: Color get() = T.soft(0.62f)
 private const val ROWS_ABOVE = 3
 /** Key repeats before a held OK counts as held, for remotes that do not mark long presses. */
 private const val HELD_REPEATS = 8
@@ -351,7 +351,7 @@ private fun SmallCaps(text: String) {
 private fun ViewRow(name: String, count: String?, icon: String?, code: String?, shown: Boolean, focused: Boolean, dim: Boolean) {
     val color = when {
         focused -> INK_ON_WHITE
-        dim -> Color.White.copy(alpha = 0.55f)
+        dim -> T.soft(0.55f)
         shown -> T.white
         else -> T.dim
     }
@@ -362,7 +362,7 @@ private fun ViewRow(name: String, count: String?, icon: String?, code: String?, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {
-            code != null -> BasicText(code, Modifier.width(36.dp), style = T.ui(12, FontWeight.Bold, color), maxLines = 1)
+            code != null -> BasicText(code, Modifier.width(36.dp.withText), style = T.ui(12, FontWeight.Bold, color), maxLines = 1)
             icon != null -> {
                 LineIcon(icon, 16.dp, color)
                 Spacer(Modifier.width(11.dp))
@@ -395,7 +395,7 @@ private fun ChannelLine(w: WatchState, e: Lineup.Entry, number: Int, checked: Bo
         } else {
             Box(circle.border(2.dp, if (cursor) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.4f), CircleShape))
         }
-        BasicText(if (number > 0) "$number" else "–", Modifier.padding(start = 6.dp, end = 12.dp).width(40.dp),
+        BasicText(if (number > 0) "$number" else "–", Modifier.padding(start = 6.dp, end = 12.dp).width(40.dp.withText),
             style = T.ui(10, FontWeight.Medium, if (cursor) INK_SUB else T.faint).copy(textAlign = TextAlign.End), maxLines = 1)
         ChannelTile(w.logos, e, 41.dp, cursor)
         BasicText(e.name, Modifier.padding(start = 12.dp).weight(1f), style = T.ui(12, FontWeight.Medium, if (cursor) INK_ON_WHITE else T.white),

@@ -21,17 +21,23 @@ import androidx.compose.ui.unit.sp
 /** Text styles and colours shared with MyTV: white text, the glass gives the contrast. */
 object T {
     val white = Color.White
-    val dim = Color.White.copy(alpha = 0.78f)
-    val faint = Color.White.copy(alpha = 0.55f)
+    val dim: Color get() = soft(0.78f)
+    val faint: Color get() = soft(0.55f)
+
+    /** White, faded to [alpha]: quieter text. The high-contrast theme keeps it bright. */
+    fun soft(alpha: Float): Color = Color.White.copy(alpha = maxOf(alpha, Look.theme.soft))
+
     fun style(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = white) =
-        TextStyle(color = color, fontSize = size.sp, fontWeight = weight)
+        TextStyle(color = color, fontSize = (size * scale).sp, fontWeight = weight)
 
     /**
      * Text on the watching screens, at the mockups' sizes (given as 1 cqw = 9.6) made [UI_SCALE] larger: the mockups'
      * smallest text is too small to read from the sofa.
      */
     fun ui(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = white) =
-        TextStyle(color = color, fontSize = maxOf(size * UI_SCALE, MIN_UI_SP).sp, fontWeight = weight)
+        TextStyle(color = color, fontSize = (maxOf(size * UI_SCALE, MIN_UI_SP) * scale).sp, fontWeight = weight)
+
+    private val scale: Float get() = Look.scale
 }
 
 /** The TV's safe area: nothing important closer to the edge (TVs and boxes that overscan cut off the rest). */
@@ -45,9 +51,9 @@ private const val MIN_UI_SP = 14f
 internal const val UI_SCALE = 1.25f
 
 /** Behind screens without a picture (no playlist yet, settings without video): solid, no gradients. */
-internal val SCREEN_BG = Color(0xFF0E1014)
+internal val SCREEN_BG: Color get() = Look.theme.screen
 /** Behind a channel logo while it loads, and around letter tiles (MyTV's tile colour). */
-internal val TILE_DARK = Color(0xFF1C1F24)
+internal val TILE_DARK: Color get() = Look.theme.tile
 /** Behind a dark logo, so it stays visible. */
 internal val LOGO_LIGHT = Color(0xFFE4E7EB)
 /**
@@ -77,7 +83,8 @@ internal val LIVE_RED = Color(0xFFFF453A)
 /** Playing, connected (green). */
 internal val OK_GREEN = Color(0xFF30D158)
 
-private val GLASS_TINT = Color(0xFF12151B)
+/** The line around a card. */
+internal val EDGE: Color get() = Color.White.copy(alpha = Look.theme.edge)
 
 /**
  * "Smoked" glass, as MyTV's simple glass: Android 11 cannot blur live video cheaply, so panels over the picture are a
@@ -92,10 +99,11 @@ fun Glass(modifier: Modifier = Modifier, radius: Dp = 28.dp, content: @Composabl
                 val r = radius.toPx()
                 // Nearly opaque: over a bright picture (a green snooker table) lighter glass made text hard to read.
                 // Solid: bright video behind a panel (it is a separate layer under the screen) otherwise shows through the text.
-                drawRect(GLASS_TINT)
-                drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.015f))))
+                val look = Look.theme
+                drawRect(look.glass)
+                if (look.sheen > 0f) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.015f))))
                 drawRoundRect(
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.05f))),
+                    Brush.verticalGradient(listOf(Color.White.copy(alpha = maxOf(0.30f, look.edge)), Color.White.copy(alpha = if (look.edge > 0.5f) look.edge else 0.05f))),
                     cornerRadius = CornerRadius(r, r), style = Stroke(width = 2.5f),
                 )
             },

@@ -119,7 +119,7 @@ private fun LaterRow(w: WatchState, e: Lineup.Entry, p: Programme, focus: FocusR
                 BasicText(e.name + "  ·  " + sub, Modifier.padding(top = 1.dp), style = T.ui(11, color = if (f) INK_SUB else T.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (reminder) LineIcon("bell", 14.dp, if (f) INK_ON_WHITE else T.white, Modifier.padding(start = 10.dp))
-            Column(Modifier.padding(start = 12.dp).width(UNTIL_W)) {
+            Column(Modifier.padding(start = 12.dp).width(UNTIL_W.withText)) {
                 if (toCome) {
                     BasicText(stringResource(R.string.guide_later), style = T.ui(11, color = if (f) INK_SUB else T.dim), maxLines = 1)
                 } else {
@@ -148,7 +148,7 @@ internal fun ProgrammeMenu(w: WatchState, e: Lineup.Entry, p: Programme) {
     val center = TextAlign.Center
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(400.dp).clip(shape).background(TILE_DARK).border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            Modifier.width(400.dp.withText).clip(shape).background(TILE_DARK).border(1.dp, EDGE, shape)
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .focusProperties { onExit = { cancelFocusChange() } }.focusGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -4,6 +4,11 @@ All notable changes to MyTV Live are listed here, newest first. Versions are `<y
 two digits, the build counted from 0 in every month (2027.01.0, 2027.01.1, …, then 2027.02.0).
 The notes the app itself shows (in every app language) are in [tools/releases.json](tools/releases.json).
 
+## Unreleased
+
+- **Appearance:** four themes (Dark, Black, Blue and High contrast) and three text sizes, in Settings → Appearance. They
+  go along in a backup.
+
 ## 2026.12.6
 
 - **Watch later:** hold OK on a programme in the TV guide or in a channel's programmes to keep it, also one that is
