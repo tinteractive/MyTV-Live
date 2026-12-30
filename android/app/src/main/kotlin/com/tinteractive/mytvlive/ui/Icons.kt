@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -60,9 +61,14 @@ private val ICONS = mapOf(
     "language" to "M3.5 5.5h10 M8.5 3.5v2 M6 5.5c.6 3 2.6 5.4 5.5 6.8 M11 5.5c-.7 3.3-3 6-6.5 7.8 M12.5 20.5l4.25-9 4.25 9 M14 17.5h5.5",
 )
 
+/** Each icon's path, read once: rows that scroll in draw the same few icons over and over. */
+private val PATHS = HashMap<String, Path>()
+
+private fun pathOf(name: String): Path = PATHS.getOrPut(name) { PathParser().parsePathString(ICONS[name].orEmpty()).toPath() }
+
 @Composable
 fun LineIcon(name: String, size: Dp, color: Color, modifier: Modifier = Modifier) {
-    val path = remember(name) { PathParser().parsePathString(ICONS[name].orEmpty()).toPath() }
+    val path = remember(name) { pathOf(name) }
     Canvas(modifier.size(size)) {
         val s = this.size.minDimension / GRID
         scale(s, s, pivot = androidx.compose.ui.geometry.Offset.Zero) {

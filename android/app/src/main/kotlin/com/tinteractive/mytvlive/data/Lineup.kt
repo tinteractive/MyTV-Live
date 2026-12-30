@@ -41,6 +41,13 @@ object Lineup {
         val catchUp: CatchUp? get() = versions.firstOrNull { it.catchUp != null }?.catchUp
     }
 
+    /** The channels of each provider's group, in the order of [entries]. */
+    fun byGroup(entries: List<Entry>): Map<String, List<Entry>> {
+        val m = HashMap<String, ArrayList<Entry>>()
+        for (e in entries) for (g in e.groups.distinct()) m.getOrPut(g) { ArrayList() } += e
+        return m
+    }
+
     private val QUALITY_WORDS = Regex(
         """(?i)(?<![\p{L}\p{N}])(?:F?HD|UHD|SD|LQ|HQ|4K|8K|ULTRA|HEVC|H\.?265|RAW|GOLD|VIP|SUPER|\d{2}\s?FPS|\d{3,4}P|BACKUP|ALT)(?![\p{L}\p{N}])""",
     )

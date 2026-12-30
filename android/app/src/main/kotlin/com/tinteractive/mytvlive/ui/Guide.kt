@@ -5,6 +5,7 @@ import android.view.KeyEvent as AndroidKey
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -207,13 +208,24 @@ private fun guideKeyEvent(w: WatchState, e: KeyEvent, page: Int): Boolean {
     return true
 }
 
-/** Scrolls as little as possible so item [i] is wholly in view. */
+/**
+ * Scrolls as little as possible so item [i] is wholly in view. A row further is scrolled, not jumped to: then the list
+ * makes the next row ready between two frames, which keeps a held key smooth.
+ */
 internal suspend fun LazyListState.keepInView(i: Int) {
     val info = layoutInfo
     val whole = info.visibleItemsInfo.filter { it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset }
     val first = whole.firstOrNull()?.index ?: firstVisibleItemIndex
     val last = whole.lastOrNull()?.index ?: first
-    if (i < first) scrollToItem(i) else if (i > last) scrollToItem((i - (last - first)).coerceAtLeast(0))
+    if (i in first..last) return
+    val top = if (i < first) i else (i - (last - first)).coerceAtLeast(0)
+    val seen = info.visibleItemsInfo
+    val by = seen.firstOrNull { it.index == top }?.offset
+        ?: seen.firstOrNull()?.takeIf { it.index == top + 1 }?.let { it.offset - it.size - info.mainAxisItemSpacing }
+    if (by == null) return scrollToItem(top)
+    scrollBy(by.toFloat())
+    // The row above had another height (at the end of the list it cannot come to the top).
+    if (canScrollForward && (firstVisibleItemIndex != top || firstVisibleItemScrollOffset != 0)) scrollToItem(top)
 }
 
 /** The focused programme: channel, day, times and whether it is over; title, description, and what OK does. */
