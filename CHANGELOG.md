@@ -8,6 +8,9 @@ The notes the app itself shows (in every app language) are in [tools/releases.js
 
 - **Appearance:** four themes (Dark, Black, Blue and High contrast) and three text sizes, in Settings → Appearance. They
   go along in a backup.
+- **Channel list:** holding Up or Down, or pressing quickly, now goes through the groups without the list falling behind
+  or the group in focus running out of view; the channels of a group follow as soon as the keys rest. Going through the
+  channels takes less work too.
 
 ## 2026.12.6
 

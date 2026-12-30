@@ -45,6 +45,8 @@ class Logos(context: Context) {
                 synchronized(failed) { failed += url }
             } else {
                 if (darkLogo(bmp)) synchronized(dark) { dark += url }
+                // To the graphics chip already, not in the frame its row is first drawn.
+                bmp.prepareToDraw()
                 memory.put(url, bmp)
             }
             bmp

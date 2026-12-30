@@ -12,7 +12,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +54,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -533,41 +534,51 @@ private fun ChannelList(w: WatchState) {
     // The programmes to watch later are a group of their own, above the others.
     val later = remember(w.later.list, w.entries, w.guide, w.clock, w.lock.open) { w.laterRows() }
     val laterFocus = remember { FocusRequester() }
+    val entering = remember { booleanArrayOf(false) }
     val channels = remember(shown, w.entries, w.favourites, w.recent, w.arrangement, w.genreNow, w.lock.open) { w.channelsIn(shown) }
     val counts = remember(w.entries, w.favourites, w.recent, w.arrangement, w.genreNow, w.lock.open) { w.groupCounts() }
     val listState = rememberLazyListState()
     val groupState = rememberLazyListState()
-    // One focus handle per channel row, so the focus can return to a row (after its menu closes).
-    val rowFocus = remember { HashMap<String, FocusRequester>() }
-    fun focusOf(e: Lineup.Entry) = rowFocus.getOrPut(e.id) { FocusRequester() }
-    val groupFocus = remember { FocusRequester() }
+    val rowKeys = remember { RowKeys(listState) }
+    val groupKeys = remember { RowKeys(groupState) }
     val nf = remember { java.text.NumberFormat.getIntegerInstance() }
-    // The channel row the keys are on, how often they moved it, and whether the focus still has to catch up.
-    var cursor by remember(shown) { mutableIntStateOf(-1) }
-    var moves by remember { mutableIntStateOf(0) }
-    val moving = remember { booleanArrayOf(false) }
-    // The row that has the focus (told by the rows themselves), to know whether a request for it arrived.
-    var focusedId by remember { mutableStateOf<String?>(null) }
-    // Puts the focus on a channel's row: asked again for a few frames, because a row that just scrolled into view is
-    // not there yet on a slow TV (asking once left the focus nowhere, and no key but Back worked).
-    suspend fun focusRow(e: Lineup.Entry): Boolean {
-        repeat(FOCUS_TRIES) {
-            quietly { focusOf(e).requestFocus() }
-            if (focusedId == e.id) return true
-            awaitFrame()
+    val groups = remember(w.groups, w.favourites, w.recent, w.genreNow, later.isEmpty()) {
+        if (later.isEmpty()) w.allGroups else listOf(WatchState.LATER) + w.allGroups
+    }
+    // Another group: its channels from the top (not half-way a row of the group before).
+    fun show(g: String?) {
+        if (g == shown) return
+        shown = g
+        rowKeys.at = -1
+        listState.requestScrollToItem(0)
+    }
+    // Going fast through the groups: the channels beside them are still those of an earlier one.
+    var waiting by remember { mutableStateOf(false) }
+    fun rowOf(g: String?) = groups.indexOf(g).coerceAtLeast(0) + TOP_ROWS
+    // The group in focus, unless the keys are on Search, the guide or Settings (then the one shown).
+    fun groupAtKeys(): String? = if (groupKeys.at - TOP_ROWS in groups.indices) groups[groupKeys.at - TOP_ROWS] else shown
+    fun focusGroup() { if (!groupKeys.tryFocus(groupKey(shown))) groupKeys.moveTo(rowOf(shown)) }
+    val latestChannels by rememberUpdatedState(channels)
+    val latestGroups by rememberUpdatedState(groups)
+    LaunchedEffect(Unit) { rowKeys.follow({ latestChannels.getOrNull(it)?.id }) }
+    LaunchedEffect(Unit) {
+        groupKeys.follow({ if (it < TOP_ROWS) TOP_KEYS.getOrNull(it) else latestGroups.getOrNull(it - TOP_ROWS).let(::groupKey) }) { quick ->
+            // Going fast, the channels wait until the keys rest: a whole list of them for every group passed by was
+            // more than a TV can draw, and the groups stood still.
+            val g = latestGroups.getOrElse(groupKeys.at - TOP_ROWS) { shown }
+            waiting = g != shown
+            if (quick) delay(SETTLE_MS)
+            show(g)
+            waiting = false
         }
-        return focusedId == e.id
     }
-    LaunchedEffect(moves) {
-        if (moves == 0) return@LaunchedEffect
-        moving[0] = true
-        listState.keepInView(cursor)
-        channels.getOrNull(cursor)?.let { focusRow(it) }
-        moving[0] = false
+    LaunchedEffect(groups) {
+        // The group shown is gone (the last favourite removed, a group switched off): all channels instead.
+        if (shown !in groups) show(null)
+        // Groups came or went above the one in focus: the keys stay on it.
+        val i = groups.indexOfFirst { groupKey(it) == groupKeys.focused }
+        if (i >= 0) groupKeys.at = i + TOP_ROWS
     }
-    val groups = if (later.isEmpty()) w.allGroups else listOf(WatchState.LATER) + w.allGroups
-    // The group shown is gone (the last favourite removed, a group switched off): all channels instead.
-    LaunchedEffect(groups) { if (shown !in groups) shown = null }
     // Whether the focus is somewhere in the list. When it is nowhere (the list opened on a group without the channel
     // playing, or the row in focus went away: a favourite removed), no key but Back would do anything.
     var inside by remember { mutableStateOf(true) }
@@ -578,9 +589,9 @@ private fun ChannelList(w: WatchState) {
         delay(FOCUS_GUARD_MS)
         if (inside) return@LaunchedEffect
         // The row the keys were on, else the channel playing, else the first of the group; without channels, the group.
-        val e = channels.getOrNull(cursor) ?: w.current?.takeIf { it in channels } ?: channels.firstOrNull()
+        val e = channels.getOrNull(rowKeys.at) ?: w.current?.takeIf { it in channels } ?: channels.firstOrNull()
         if (e != null) listState.keepInView(channels.indexOf(e))
-        if (e == null || !focusRow(e)) quietly { groupFocus.requestFocus() }
+        if (e == null || !rowKeys.focus(e.id)) focusGroup()
     }
     Box(Modifier.fillMaxSize().padding(start = SAFE_X, top = 29.dp, bottom = 29.dp)) {
         Glass(Modifier.width(minOf(LIST_W.withText, LIST_MAX_W)).fillMaxHeight().onFocusChanged { inside = it.hasFocus }) {
@@ -591,24 +602,38 @@ private fun ChannelList(w: WatchState) {
                         // Right: to the top of the channels shown (the one playing when it is in view), not to the row
                         // that happens to be at the same height as the group.
                         .onPreviewKeyEvent { k ->
+                            val step = stepOf(k.key)
+                            if (step != 0) {
+                                // The line between Settings and the groups is no row to stop at.
+                                val to = (groupKeys.at + step).let { if (it == LINE_ROW) it + step else it }.coerceIn(0, groups.lastIndex + TOP_ROWS)
+                                if (k.type == KeyEventType.KeyDown && to != groupKeys.at) groupKeys.moveTo(to)
+                                return@onPreviewKeyEvent true
+                            }
                             if (k.key != Key.DirectionRight) return@onPreviewKeyEvent false
-                            if (k.type == KeyEventType.KeyDown && shown == WatchState.LATER) {
+                            if (k.type == KeyEventType.KeyDown && groupAtKeys() != shown) {
+                                // The channels of this group are not there yet: first those, then into them.
+                                entering[0] = true
+                                show(groupAtKeys())
+                            } else if (k.type == KeyEventType.KeyDown && shown == WatchState.LATER) {
                                 quietly { laterFocus.requestFocus() }
                             } else if (k.type == KeyEventType.KeyDown) {
                                 val inView = listState.layoutInfo.visibleItemsInfo.map { it.index }
                                 val at = channels.indexOf(w.current).takeIf { it in inView } ?: listState.firstVisibleItemIndex
-                                channels.getOrNull(at)?.let { quietly { focusOf(it).requestFocus() } }
+                                channels.getOrNull(at)?.let { rowKeys.tryFocus(it.id) }
                             }
                             true
                         }
-                        .focusProperties { onEnter = { quietly { groupFocus.requestFocus() } } }.focusGroup(),
-                    state = groupState, verticalArrangement = Arrangement.spacedBy(2.dp),
+                        .focusProperties { onEnter = { focusGroup() } }.focusGroup(),
+                    state = groupState, userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    item { GroupRow(stringResource(R.string.search_title), false, onClick = { w.overlay = Overlay.SEARCH }, icon = "search") {} }
-                    item { GroupRow(stringResource(R.string.opt_guide), false, onClick = w::openGuide, icon = "guide") {} }
-                    item { GroupRow(stringResource(R.string.opt_settings), false, onClick = w::openSettings, icon = "gear") {} }
+                    fun top(i: Int, name: Int, icon: String, open: () -> Unit) = item(key = TOP_KEYS[i]) {
+                        GroupRow(stringResource(name), false, open, icon, focus = groupKeys.handle(TOP_KEYS[i])) { groupKeys.onFocus(TOP_KEYS[i], i, it) }
+                    }
+                    top(0, R.string.search_title, "search") { w.overlay = Overlay.SEARCH }
+                    top(1, R.string.opt_guide, "guide", w::openGuide)
+                    top(2, R.string.opt_settings, "gear", w::openSettings)
                     item { Box(Modifier.padding(horizontal = 8.dp, vertical = 6.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f))) }
-                    items(groups, key = { it ?: "\u0000all" }) { g ->
+                    itemsIndexed(groups, key = { _, g -> groupKey(g) }) { i, g ->
                         val icon = when {
                             g == null -> "list"
                             w.lock.isGroupLocked(g) -> "lock"
@@ -620,13 +645,16 @@ private fun ChannelList(w: WatchState) {
                             else -> "folder"
                         }
                         val count = if (g == WatchState.LATER) later.size else counts[g]
-                        GroupRow(groupLabel(w, g), shown == g, icon = icon, count = count?.let(nf::format), focus = if (shown == g) groupFocus else null,
+                        GroupRow(groupLabel(w, g), shown == g, onClick = { show(g) }, icon = icon, count = count?.let(nf::format), focus = groupKeys.handle(groupKey(g)),
                             // Only groups that keep their channels can be locked.
-                            onMenu = if (g != null && g in w.groups) ({ w.groupMenu = g }) else null) { shown = g }
+                            onMenu = if (g != null && g in w.groups) ({ show(g); w.groupMenu = g }) else null) { groupKeys.onFocus(groupKey(g), i + TOP_ROWS, it) }
                     }
                 }
                 Box(Modifier.padding(start = 10.dp, end = 12.dp).width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.12f)))
-                Column(Modifier.weight(1f).fillMaxHeight()) {
+                Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer {
+                    alpha = if (waiting) WAITING_ALPHA else 1f
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }) {
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 7.dp), verticalAlignment = Alignment.Bottom) {
                         BasicText(groupLabel(w, shown), Modifier.weight(1f), style = T.ui(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (shown != WatchState.LATER) BasicText(stringResource(R.string.list_hint), Modifier.padding(start = 8.dp), style = T.ui(10, color = T.faint), maxLines = 1)
@@ -637,34 +665,21 @@ private fun ChannelList(w: WatchState) {
                         LaterList(w, later, laterFocus, Modifier.weight(1f).fillMaxWidth())
                         return@Column
                     }
-                    // Up and Down are counted here and the focus follows: left to itself, a held key outruns the list
-                    // (rows are made as they scroll in), so the focus stutters and stops where no row is ready yet.
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { k ->
-                            val step = when (k.key) {
-                                Key.DirectionUp -> -1
-                                Key.DirectionDown -> 1
-                                else -> return@onPreviewKeyEvent false
-                            }
+                            val step = stepOf(k.key)
+                            if (step == 0) return@onPreviewKeyEvent false
                             if (k.type == KeyEventType.KeyDown && channels.isNotEmpty()) {
-                                val from = if (cursor in channels.indices) cursor else listState.firstVisibleItemIndex
+                                val from = if (rowKeys.at in channels.indices) rowKeys.at else listState.firstVisibleItemIndex
                                 val to = (from + step).coerceIn(0, channels.lastIndex)
-                                if (to != from) { cursor = to; moves++ }
+                                if (to != from) rowKeys.moveTo(to)
                             }
                             true
                         },
                         state = listState, userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         itemsIndexed(channels, key = { _, e -> e.id }) { i, e ->
-                            val onFocus = { has: Boolean ->
-                                if (has) {
-                                    focusedId = e.id
-                                    if (!moving[0]) cursor = i
-                                } else if (focusedId == e.id) {
-                                    focusedId = null
-                                }
-                            }
-                            ChannelRow(w, e, focusOf(e), onFocus, onMenu = { w.menuFor = e }) {
+                            ChannelRow(w, e, rowKeys.handle(e.id), { rowKeys.onFocus(e.id, i, it) }, onMenu = { w.menuFor = e }) {
                                 w.play(e, inGroup = shown)
                                 w.overlay = Overlay.NONE
                             }
@@ -683,36 +698,37 @@ private fun ChannelList(w: WatchState) {
         else if (fromGroup[0] && !w.asking) {
             fromGroup[0] = false
             awaitFrame()
-            quietly { groupFocus.requestFocus() }
+            focusGroup()
         }
     }
-    // Another group: its channels from the top (not half-way a row of the group before).
-    val opened = remember { booleanArrayOf(false) }
+    // Right was pressed before the channels of the group were there: to the first of them.
     LaunchedEffect(shown) {
-        if (opened[0]) listState.scrollToItem(0)
-        opened[0] = true
+        if (!entering[0]) return@LaunchedEffect
+        entering[0] = false
+        awaitFrame()
+        if (shown == WatchState.LATER) quietly { laterFocus.requestFocus() } else channels.firstOrNull()?.let { rowKeys.focus(it.id) }
     }
     LaunchedEffect(w.refocus, w.asking) {
         val id = w.refocus?.takeIf { !w.asking } ?: return@LaunchedEffect
         awaitFrame()
-        quietly { rowFocus[id]?.requestFocus() }
+        rowKeys.tryFocus(id)
         w.refocus = null
     }
     // Open on the channel playing (scrolled into view, a few rows from the top).
     LaunchedEffect(Unit) {
         val i = channels.indexOf(w.current)
         // The top (Search, guide, settings) stays in view unless the group is further down than the panel shows.
-        val at = groups.indexOf(shown) + TOP_ROWS
+        val at = rowOf(shown)
         groupState.scrollToItem(if (at < GROUPS_IN_VIEW) 0 else at - ROWS_ABOVE)
         if (i >= 0) {
             listState.scrollToItem((i - ROWS_ABOVE).coerceAtLeast(0))
             awaitFrame()
-            w.current?.let { focusRow(it) }
+            w.current?.let { rowKeys.focus(it.id) }
         } else {
             // The channel playing is not in this group: the first channel of the group (or the group itself).
             awaitFrame()
             val top = channels.firstOrNull()
-            if (top == null || !focusRow(top)) quietly { groupFocus.requestFocus() }
+            if (top == null || !rowKeys.focus(top.id)) focusGroup()
         }
     }
 }
@@ -720,6 +736,20 @@ private fun ChannelList(w: WatchState) {
 private const val ROWS_ABOVE = 3
 /** Search, guide, settings and the line under them, above the groups. */
 private const val TOP_ROWS = 4
+private val TOP_KEYS = listOf("\u0000search", "\u0000guide", "\u0000settings")
+private const val LINE_ROW = 3
+/** Going fast through the groups, their channels follow when the keys have rested this long. */
+private const val SETTLE_MS = 120L
+private const val WAITING_ALPHA = 0.35f
+
+private fun groupKey(g: String?): String = g ?: "\u0000all"
+
+/** Up and Down as a step in a list; 0 for any other key. */
+private fun stepOf(k: Key): Int = when (k) {
+    Key.DirectionUp -> -1
+    Key.DirectionDown -> 1
+    else -> 0
+}
 private const val GROUPS_IN_VIEW = 12
 /** Wide enough for now and next beside each channel; the picture stays in view on the right. */
 private val LIST_W = 840.dp
@@ -792,9 +822,9 @@ private fun GroupRow(
     count: String? = null,
     focus: FocusRequester? = null,
     onMenu: (() -> Unit)? = null,
-    onFocus: () -> Unit,
+    onFocus: (Boolean) -> Unit,
 ) {
-    FocusRow(onClick, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus() }, radius = 11.dp, focusRequester = focus,
+    FocusRow(onClick, Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) }, radius = 11.dp, focusRequester = focus,
         idle = if (selected) Color.White.copy(alpha = 0.13f) else Color.Transparent, onLongClick = onMenu) { f ->
         val color = if (f) INK_ON_WHITE else if (selected) T.white else T.dim
         Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -814,7 +844,7 @@ private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, o
     FocusRow(onClick, Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) }.onKeyEvent { k ->
         if (k.key == Key.DirectionRight && k.type == KeyEventType.KeyDown) { w.openSchedule(e); true } else false
     }, radius = 12.dp, focusRequester = focus, idle = Color.Transparent, onLongClick = onMenu) { f ->
-        val (now, next) = w.nowAndNext(e)
+        val (now, next) = remember(e, w.guide, w.clock, w.lock.hides(e)) { w.nowAndNext(e) }
         Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.width(32.dp.withText), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (e == w.current) Box(Modifier.padding(end = 4.dp).size(5.dp).clip(CircleShape).background(OK_GREEN))
@@ -836,7 +866,7 @@ private fun ChannelRow(w: WatchState, e: Lineup.Entry, focus: FocusRequester?, o
             // What comes next: its start time and title.
             Column(Modifier.padding(start = 12.dp).width(NEXT_W)) {
                 next?.let {
-                    BasicText(clock(it.start), style = T.ui(10, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1)
+                    BasicText(remember(it.start) { clock(it.start) }, style = T.ui(10, FontWeight.Medium, if (f) INK_SUB else T.faint), maxLines = 1)
                     BasicText(it.title, style = T.ui(11, color = if (f) INK_SUB else T.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

@@ -397,6 +397,8 @@ class WatchState(
 
     private var numbers: Map<String, Int> = emptyMap()
     private var byId: Map<String, Lineup.Entry> = emptyMap()
+    /** The shown channels of each provider's group, in order: going through the groups looks them up at every step. */
+    private var byGroup: Map<String, List<Lineup.Entry>> = emptyMap()
     private var typing: Job? = null
     private val xtream = if (playlist.kind == Playlist.Kind.XTREAM) Xtream(playlist.server, playlist.user, playlist.password) else null
 
@@ -573,7 +575,7 @@ class WatchState(
         g == RECENT -> recent.mapNotNull { byId[it] }
         g.startsWith(GENRE) -> genreNow[g].orEmpty().filter { it.id in byId && !lock.hides(it) }
         isOwnGroup(g) -> arrangement.own.firstOrNull { OWN + it.name == g }?.ids?.mapNotNull { byId[it] }.orEmpty()
-        else -> entries.filter { g in it.groups }
+        else -> byGroup[g].orEmpty()
     }
 
     /** A group's name for the screen: an own group's name, a provider group's (the special groups are named by the screen). */
@@ -595,7 +597,7 @@ class WatchState(
         m[null] = entries.size
         m[FAVOURITES] = channelsIn(FAVOURITES).size
         m[RECENT] = channelsIn(RECENT).size
-        for (e in entries) for (g in e.groups) m[g] = (m[g] ?: 0) + 1
+        byGroup.forEach { (g, list) -> m[g] = list.size }
         arrangement.own.forEach { g -> m[OWN + g.name] = channelsIn(OWN + g.name).size }
         genreNow.keys.forEach { m[it] = channelsIn(it).size }
         return m
@@ -667,8 +669,8 @@ class WatchState(
         offEntries = off
         numbers = shown.withIndex().associate { it.value.id to it.index + 1 }
         byId = shown.associateBy { it.id }
-        val used = shown.flatMapTo(HashSet()) { it.groups }
-        groups = arrangement.own.filter { g -> g.ids.any { it in byId } }.map { OWN + it.name } + providerGroups.filter { it in used }
+        byGroup = Lineup.byGroup(shown)
+        groups = arrangement.own.filter { g -> g.ids.any { it in byId } }.map { OWN + it.name } + providerGroups.filter { it in byGroup }
         applyLocks()
         findGenres()
     }

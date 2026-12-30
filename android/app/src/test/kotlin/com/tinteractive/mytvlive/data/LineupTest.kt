@@ -36,6 +36,14 @@ class LineupTest {
         assertEquals(Quality.HD, q("NL| NPO POLITIEK"))
     }
 
+    @Test fun channelsPerGroupInTheirOrder() {
+        fun e(id: String, vararg groups: String) = Lineup.Entry(id, id, "NL", listOf(Channel(id, id, "", "s")), groups.toList())
+        val m = Lineup.byGroup(listOf(e("c", "News"), e("a", "Sport", "News"), e("b", "Sport", "Sport")))
+        assertEquals(listOf("c", "a"), m["News"]?.map { it.id })
+        assertEquals(listOf("a", "b"), m["Sport"]?.map { it.id })
+        assertEquals(setOf("News", "Sport"), m.keys)
+    }
+
     @Test fun countsEachTvChannelOnce() {
         val ch = listOf(
             Channel("1", "NL| NPO 1 HD", "NL| ALGEMEEN", "u"), Channel("2", "NL| NPO 1 FHD", "NL| ALGEMEEN", "u"),
